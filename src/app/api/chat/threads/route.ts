@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimitWithLimit } from "@/lib/rate-limit";
+import { getChatStore } from "@/lib/chat/store";
+import {
+  CHAT_COOKIE,
+  chatSessionCookieOptions,
+  createChatSession,
+  getChatSession,
+} from "@/lib/chat/session";
+import { chatIdentifySchema } from "@/lib/chat/validation";
+
+export async function POST(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+  const limit = checkRateLimitWithLimit(`chat:create:${ip}`, 8);
+  if (!limit.allowed) {
+    return NextResponse.json({ error: "rate_limit", retryAfterSec: limit.retryAfterSec }, { status: 429 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const parsed = chatIdentifySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "validation", code: parsed.error.issues[0]?.message }, { status: 400 });
+  }
+  if (parsed.data.website) {
+    return NextResponse.json({ ok: true, thread: null, messages: [], hasSession: false, demoMode: getChatStore().mode === "demo" });
+  }
+
+  try {
+    const existing = await getChatSession();
+    const session = existing ?? createChatSession();
+    const store = getChatStore();
+    await store.getOrCreateThread({
+      sessionHash: session.sessionHash,
+      name: parsed.data.name,
+      phone: parsed.data.phone,
+      locale: parsed.data.locale,
+      productSnapshot: parsed.data.productSnapshot ?? null,
+    });
+    const state = await store.getState(session.sessionHash);
+
+    const response = NextResponse.json({ ok: true, ...state });
+    if (!existing) response.cookies.set(CHAT_COOKIE, session.token, chatSessionCookieOptions());
+    return response;
+  } catch {
+    return NextResponse.json({ error: "session_unavailable" }, { status: 503 });
+  }
+}

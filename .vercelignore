@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.data/
+coverage/
+.vercel/
+.git/
+*.log
+clothes-backup-*.zip
+verification-screenshots/
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db

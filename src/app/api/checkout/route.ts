@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getStore } from "@/lib/db";
+import { isRegisteredPaymentMethod } from "@/lib/payments/registry";
+import { checkoutSchema } from "@/lib/validation/checkout";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { sendOrderNotification } from "@/lib/telegram/notify";
+import { formatPhone } from "@/lib/utils";
+
+/**
+ * Server-side checkout. Prices and stock are read from the database inside
+ * an atomic operation; submitted prices are never trusted. Telegram failure
+ * does not invalidate the saved order.
+ */
+export async function POST(request: NextRequest) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "local";
+
+  const limit = checkRateLimit(`checkout:${ip}`);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "rate_limit", retryAfterSec: limit.retryAfterSec },
+      { status: 429 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  const parsed = checkoutSchema.safeParse(body);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return NextResponse.json(
+      { error: "validation", field: first?.path?.join("."), code: first?.message },
+      { status: 400 }
+    );
+  }
+  const input = parsed.data;
+
+  // Honeypot: bots fill hidden fields — pretend success without persisting
+  if (input.website && input.website.length > 0) {
+    return NextResponse.json({ ok: true, orderNumber: "CL-000000" });
+  }
+
+  const store = getStore();
+
+  // Only allow enabled payment preferences
+  const settings = await store.getSettings();
+  const enabledPayments = settings.payment_methods.filter((m) => m.enabled).map((m) => m.id);
+  if (
+    !isRegisteredPaymentMethod(input.payment_preference) ||
+    !enabledPayments.includes(input.payment_preference)
+  ) {
+    return NextResponse.json({ error: "validation", code: "payment_method" }, { status: 400 });
+  }
+
+  const result = await store.createOrder({
+    customer_name: input.customer_name,
+    customer_phone: formatPhone(input.customer_phone),
+    delivery_region: input.delivery_region,
+    delivery_city: input.delivery_city,
+    delivery_address: input.delivery_address,
+    delivery_type: input.delivery_type,
+    customer_comment: input.customer_comment || null,
+    payment_preference: input.payment_preference,
+    locale: input.locale,
+    idempotency_key: input.idempotency_key,
+    items: input.items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
+  });
+
+  if (!result.ok) {
+    const status = result.error === "unavailable" ? 409 : result.error === "internal" ? 500 : 400;
+    return NextResponse.json({ error: result.error, message: result.message }, { status });
+  }
+
+  const order = result.order;
+
+  // Notify the owner; failure is recorded and retryable from the admin panel.
+  try {
+    const telegram = await sendOrderNotification(order);
+    if (telegram.ok) {
+      await store.markTelegramResult(order.id, true);
+    } else if (!telegram.skipped) {
+      await store.markTelegramResult(order.id, false, telegram.error);
+    }
+  } catch {
+    // never fail the order because of notification problems
+  }
+
+  const response = NextResponse.json({ ok: true, orderNumber: order.order_number });
+  // Gate the order-success details to the browser that created the order
+  response.cookies.set("clothes_last_order", order.order_number, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60,
+    path: "/",
+  });
+  return response;
+}

@@ -1,0 +1,44 @@
+# Dependencies and generated output
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.data/
+
+# Environment files: only the sanitized example is allowed in Git
+.env
+.env.*
+!.env.example
+
+# Local databases and logs
+*.db
+*.sqlite*
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Private keys, tokens, and local credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.token
+*.secret
+*.secrets
+.secrets/
+.aws/
+.ssh/
+*credentials*.json
+*token*.json
+*token*.txt
