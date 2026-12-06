@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/db";
+import { isDemoStorageAllowed } from "@/lib/db";
 import type { StoreRepository } from "@/lib/db/repository";
 import { getSessionSecret } from "@/lib/security/secrets";
 import { toCustomerListProduct, type CustomerListProduct } from "./types";
@@ -36,7 +36,7 @@ interface DemoListsPayload extends DemoLists {
 }
 
 export function demoListsEnabled(): boolean {
-  return !isSupabaseConfigured();
+  return isDemoStorageAllowed();
 }
 
 function sign(encoded: string): string {

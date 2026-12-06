@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomInt } from "node:crypto";
-import { isSupabaseConfigured } from "@/lib/db";
+import { isDemoStorageAllowed, isSupabaseConfigured } from "@/lib/db";
 import { getOtpSecret } from "@/lib/security/secrets";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -31,17 +31,10 @@ export interface OtpDeliveryResult {
  * browser and a phone number alone never grants access.
  */
 export async function deliverOtp(phone: string, code: string): Promise<OtpDeliveryResult> {
-  if (!isSupabaseConfigured()) {
-    // Demo codes may be shown locally or against an explicitly isolated QA
-    // data directory. A public production build without Supabase must fail
-    // closed instead of revealing a recovery code in the browser.
-    const isolatedDemo =
-      process.env.NODE_ENV !== "production" || Boolean(process.env.DEMO_DATA_DIR);
-    if (!isolatedDemo) {
-      return { ok: false, error: "otp_delivery_not_configured" };
-    }
+  if (isDemoStorageAllowed()) {
     return { ok: true, devCode: code };
   }
+  if (!isSupabaseConfigured()) return { ok: false, error: "otp_delivery_not_configured" };
 
   const url = process.env.CHAT_OTP_WEBHOOK_URL;
   if (!url) {

@@ -1,5 +1,6 @@
 /**
- * Production smoke test against `next start` (demo mode).
+ * Storefront/order smoke test. Production auth checks are the default;
+ * set SMOKE_AUTH_MODE=development for isolated local demo-mode runs.
  * Run: node scripts/smoke-test.mjs [baseUrl]
  */
 import fs from "node:fs";
@@ -8,6 +9,7 @@ import { createHmac } from "node:crypto";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const DATA_DIR = process.env.DEMO_DATA_DIR ?? path.join(process.cwd(), ".data");
+const AUTH_MODE = process.env.SMOKE_AUTH_MODE === "development" ? "development" : "production";
 let passed = 0;
 let failed = 0;
 
@@ -93,14 +95,22 @@ const adminCookie = `clothes_admin_session=admin.${createHmac("sha256", secret)
   .digest("hex")}`;
 const sellerPage = await get("/admin/seller", { headers: { cookie: adminCookie } });
 check(
-  "GET /admin/seller rejects demo session in production",
-  [302, 303, 307, 308].includes(sellerPage.status) && (sellerPage.headers.get("location") ?? "").includes("login"),
+  AUTH_MODE === "production"
+    ? "GET /admin/seller rejects demo session in production"
+    : "GET /admin/seller accepts isolated local demo session",
+  AUTH_MODE === "production"
+    ? [302, 303, 307, 308].includes(sellerPage.status) && (sellerPage.headers.get("location") ?? "").includes("login")
+    : sellerPage.status === 200,
   `status=${sellerPage.status}`
 );
 const looksPage = await get("/admin/looks", { headers: { cookie: adminCookie } });
 check(
-  "GET /admin/looks rejects demo session in production",
-  [302, 303, 307, 308].includes(looksPage.status) && (looksPage.headers.get("location") ?? "").includes("login"),
+  AUTH_MODE === "production"
+    ? "GET /admin/looks rejects demo session in production"
+    : "GET /admin/looks accepts isolated local demo session",
+  AUTH_MODE === "production"
+    ? [302, 303, 307, 308].includes(looksPage.status) && (looksPage.headers.get("location") ?? "").includes("login")
+    : looksPage.status === 200,
   `status=${looksPage.status}`
 );
 
@@ -229,13 +239,33 @@ check(
 );
 const tracked = await get("/ru/order/track", { headers: { cookie: accessCookie } });
 const trackedHtml = await tracked.text();
+const hasTrackedOrderNumber = trackedHtml.includes(order1Body.orderNumber ?? "CL-");
+const hasTrackedProductName = trackedHtml.includes(dress.name_ru);
+const accessTokenForCheck = createdOrder?.access_token ?? "never-match";
+const accessTokenIndex = trackedHtml.indexOf(accessTokenForCheck);
+const exposesAccessToken = accessTokenIndex >= 0;
+const tokenContext = !exposesAccessToken
+  ? "absent"
+  : trackedHtml.lastIndexOf("<script", accessTokenIndex) > trackedHtml.lastIndexOf("</script>", accessTokenIndex)
+    ? "script"
+    : trackedHtml.lastIndexOf("<", accessTokenIndex) > trackedHtml.lastIndexOf(">", accessTokenIndex)
+      ? "element"
+      : "text";
+const tokenScriptStart = exposesAccessToken ? trackedHtml.lastIndexOf("<script", accessTokenIndex) : -1;
+const tokenScriptEnd = exposesAccessToken ? trackedHtml.indexOf("</script>", accessTokenIndex) : -1;
+const tokenScript = tokenScriptStart >= 0 && tokenScriptEnd >= 0
+  ? trackedHtml.slice(tokenScriptStart, tokenScriptEnd)
+  : "";
+const tokenScriptDiagnostics = tokenScript
+  ? ` next_flight=${tokenScript.includes("self.__next_f.push")} access_token_field=${/access_token|accessToken/.test(tokenScript)} cookie_name=${tokenScript.includes("clothes_order_access")} order_number_field=${tokenScript.includes("order_number")} script_chars=${tokenScript.length}`
+  : "";
 check(
   "tracking page shows real order from cookie without exposing token in HTML",
   tracked.status === 200 &&
-    trackedHtml.includes(order1Body.orderNumber ?? "CL-") &&
-    trackedHtml.includes(dress.name_ru) &&
-    !trackedHtml.includes(createdOrder?.access_token ?? "never-match"),
-  `status=${tracked.status}`
+    hasTrackedOrderNumber &&
+    hasTrackedProductName &&
+    !exposesAccessToken,
+  `status=${tracked.status} order=${hasTrackedOrderNumber} item=${hasTrackedProductName} token_exposed=${exposesAccessToken} context=${tokenContext}${tokenScriptDiagnostics}`
 );
 
 const legacyLink = await fetch(

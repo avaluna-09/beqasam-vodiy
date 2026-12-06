@@ -24,17 +24,14 @@ describe("customerIdentity", () => {
     if (!result.ok) expect(result.response.status).toBe(503);
   });
 
-  it("creates an anonymous key once a valid secret is configured", async () => {
+  it("fails closed for customer storage when Supabase is missing, even with a valid session secret", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("SESSION_SECRET", "0123456789abcdef0123456789abcdef");
     vi.stubEnv("DEMO_DATA_DIR", path.join(os.tmpdir(), "clothes-customer-identity-test"));
 
     const result = await customerIdentity();
 
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.key).toMatch(/^[a-f0-9]{64}$/);
-      expect(result.newToken).toBeTruthy();
-    }
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.response.status).toBe(503);
   });
 });

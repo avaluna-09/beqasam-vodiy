@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { isSupabaseConfigured } from "@/lib/db";
+import { resolveDataBackend, type ResolvedDataBackend } from "@/lib/db";
 
 interface ChatEventResponseOptions {
   signal: AbortSignal;
@@ -17,12 +17,12 @@ interface ChatEventResponseOptions {
 let realtimeClient: SupabaseClient | null = null;
 let channelSeq = 0;
 
-function getRealtimeClient(): SupabaseClient | null {
-  if (!isSupabaseConfigured()) return null;
+function getRealtimeClient(backend: ResolvedDataBackend): SupabaseClient | null {
+  if (backend.kind === "demo") return null;
   if (!realtimeClient) {
     realtimeClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      backend.config.url,
+      backend.config.serviceRoleKey,
       { auth: { persistSession: false } }
     );
   }
@@ -41,6 +41,9 @@ export function createChatEventResponse({
   intervalMs = 2500,
   threadId,
 }: ChatEventResponseOptions): Response {
+  // Fail before returning an SSE response if production has no Supabase
+  // configuration; this prevents a misleading polling-only demo stream.
+  const backend = resolveDataBackend();
   const encoder = new TextEncoder();
   let closed = false;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -96,7 +99,7 @@ export function createChatEventResponse({
         }
       }, intervalMs);
 
-      const client = getRealtimeClient();
+      const client = getRealtimeClient(backend);
       if (client) {
         try {
           channelSeq += 1;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStore } from "@/lib/db";
+import { getStore, isSupabaseConfigurationError } from "@/lib/db";
 import { isRegisteredPaymentMethod } from "@/lib/payments/registry";
 import { checkoutSchema } from "@/lib/validation/checkout";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -47,7 +47,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, orderNumber: "CL-000000" });
   }
 
-  const store = getStore();
+  let store: ReturnType<typeof getStore>;
+  try {
+    store = getStore();
+  } catch (error) {
+    if (isSupabaseConfigurationError(error)) {
+      return NextResponse.json({ error: "store_unavailable" }, { status: 503 });
+    }
+    throw error;
+  }
 
   // Only allow enabled payment preferences
   const settings = await store.getSettings();

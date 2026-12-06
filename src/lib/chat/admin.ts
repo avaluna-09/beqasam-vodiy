@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { getAdminRole } from "@/lib/admin/auth";
 import { roleCan } from "@/lib/admin/permissions";
-import { isSupabaseConfigured } from "@/lib/db";
+import { isDemoStorageAllowed } from "@/lib/db";
 import { getChatStore } from "./store";
 
 export interface AdminChatIdentity {
@@ -18,7 +18,7 @@ export async function getAdminChatIdentity(): Promise<AdminChatIdentity | null> 
   // by calling an admin chat API directly.
   if (!roleCan(await getAdminRole(), "chats")) return null;
 
-  if (!isSupabaseConfigured()) {
+  if (isDemoStorageAllowed()) {
     return { userId: "demo-operator", displayName: "Менеджер CLOTHES" };
   }
 

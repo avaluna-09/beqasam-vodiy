@@ -1,5 +1,5 @@
 import "server-only";
-import { isSupabaseConfigured } from "@/lib/db";
+import { resolveDataBackend } from "@/lib/db";
 import type {
   ChatMessage,
   ChatOperator,
@@ -56,6 +56,7 @@ let chatRepo: ChatRepository | null = null;
 
 export function getChatStore(): ChatRepository {
   if (chatRepo) return chatRepo;
-  chatRepo = isSupabaseConfigured() ? new SupabaseChatRepository() : new DemoChatRepository();
+  const backend = resolveDataBackend();
+  chatRepo = backend.kind === "supabase" ? new SupabaseChatRepository() : new DemoChatRepository();
   return chatRepo;
 }

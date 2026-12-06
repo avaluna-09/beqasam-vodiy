@@ -10,6 +10,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check:production-readiness": "node scripts/production-readiness.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "smoke:chat": "node scripts/chat-smoke.mjs",
     "vercel:check": "node scripts/vercel-check.mjs"

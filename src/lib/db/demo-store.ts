@@ -1122,7 +1122,14 @@ export class DemoRepository implements StoreRepository {
 
   async getOrderByAccessToken(token: string): Promise<Order | null> {
     const db = load();
-    return db.orders.find((o) => o.access_token === token) ?? null;
+    const order = db.orders.find((o) => o.access_token === token);
+    if (!order) return null;
+
+    // The access token is only a lookup credential. Do not return it to callers
+    // that render the public tracking page or serialize order data.
+    const safeOrder = { ...order };
+    delete safeOrder.access_token;
+    return safeOrder;
   }
 
   /* ---------------- Payments ---------------- */
