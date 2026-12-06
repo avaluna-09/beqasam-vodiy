@@ -1,5 +1,23 @@
 # Отчёт о тестировании — CLOTHES
 
+## Phase 1.4 — BEQASAM VODIY production safety
+
+Дата: 6 декабря 2026 г. Рабочая ветка: `fix/production-safety`.
+
+- Private repository: `avaluna-09/beqasam-vodiy`; единственный remote `origin` ведёт на него. CLOTHES не изменялся.
+- Source baseline: `3588da08c644b9f3d55ca61a44217f4e3f42325e`. Snapshot commit на клиентском `main`: `a7aabfbb705dd32c92aa51934a737c0583cc5c1a`.
+- Runtime явно различает build, development, test и production. Тесты всегда используют demo fixture; production требует три Supabase credentials и не переключается на demo при отсутствии конфигурации или ошибках Supabase.
+- Checkout и chat завершаются безопасным `503` без обязательной конфигурации. Demo admin authentication остаётся выключенной в production. Tracking lookup больше не возвращает access token.
+- Typecheck PASS; ESLint PASS без ошибок и предупреждений; production build PASS с 49 статическими страницами; Vitest PASS, 25 файлов и 172/172 теста.
+- Storefront/order smoke PASS, 43/43 на локальном production build с изолированным demo storage. Chat smoke PASS, 26/26 на локальном development server с изолированными данными.
+- Отдельный development smoke дал 42/43: synthetic tracking token обнаруживался в Next Flight script dev-server. В production build эта же privacy-проверка прошла; dev-only результат сохранён как диагностическое ограничение.
+- Production readiness в текущем окружении ожидаемо blocked: отсутствуют `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, `CRON_SECRET`. Полная синтетическая конфигурация прошла. Значения не печатались.
+- Secret scan: высокоуверенные GitHub, Stripe, Telegram, AWS и private-key patterns не найдены. Scan выводил только filenames. В отчётах email-адреса и телефонные номера не найдены.
+- Ранее отмеченный checkout guard timeout не воспроизвёлся: изолированный набор 5/5 и полный Vitest прошли. Первопричина исходного timeout не подтверждена.
+- Установка зависимостей сообщила о 16 advisories: 1 low, 9 moderate, 3 high, 3 critical. Автообновления не выполнялись; `package-lock.json` не менялся.
+- GitHub rulesets API ответил `403`: для private repository требуется GitHub Pro. Main остаётся без protection; использовать отдельные ветки, PR, review и проверки.
+- Production database, CLOTHES services, Vercel, Supabase, платёжные сервисы и deployment не затрагивались.
+
 Дата: 24 ноября 2026 · Next.js 15.5.29 · Node 22.12.0 · Windows
 
 ## 1. Статические проверки

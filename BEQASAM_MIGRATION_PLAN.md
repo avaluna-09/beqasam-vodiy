@@ -3,6 +3,44 @@
 Дата аудита: 30 ноября 2026 г.
 Объём: только Phase 1. Редизайн, миграции базы данных, изменение production-данных и production-деплой не выполнялись.
 
+## Phase 1.4 — Независимый клиентский репозиторий и production safety
+
+Дата: 6 декабря 2026 г.
+
+### Repository и baseline
+
+- Подтверждён private repository `avaluna-09/beqasam-vodiy`; единственный remote `origin` указывает на него. `clothes-store` не является remote и не изменялся.
+- Snapshot основан на CLOTHES SHA `3588da08c644b9f3d55ca61a44217f4e3f42325e`. Первоначальный клиентский commit на `main`: `a7aabfbb705dd32c92aa51934a737c0583cc5c1a`.
+- Production safety исправления изолированы в `fix/production-safety`. Merge не выполнялся. `feature/emerald-heritage` создавать от обновлённого `main` только после review и интеграции PR.
+
+### Runtime и окружения
+
+- Runtime различает build, development, test и production. Test всегда изолирован от Supabase. Development использует demo storage только без полной Supabase конфигурации. Production не использует DemoRepository и не выполняет fallback при ошибках Supabase.
+- Production требует `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` для client project, `SUPABASE_SERVICE_ROLE_KEY` только на сервере, `SESSION_SECRET` для session cookies и `CRON_SECRET` для scheduled cleanup. `ADMIN_DEMO_PASSWORD` допустим только в локальном demo и запрещён production readiness check.
+- Текущая production readiness проверка blocked: все пять обязательных переменных отсутствуют. Synthetic complete configuration проходит проверку. Секретные значения не выводились.
+
+### Раздельная облачная инфраструктура клиента
+
+Ресурсы не создавались; перед их созданием требуется отдельное подтверждение. Рекомендуемый план:
+
+1. Vercel project `beqasam-vodiy`, подключённый только к `avaluna-09/beqasam-vodiy`.
+2. Отдельные Supabase staging и production projects; не использовать CLOTHES database или credentials.
+3. Раздельные Vercel Development, Preview и Production variables. Service role, session и cron secrets хранить только server-side.
+4. Для staging использовать synthetic records, применить reviewed migrations и сохранить RLS включённым. Не переносить персональные данные покупателей.
+
+### GitHub protection, backup и rollback
+
+- Main пока не защищён. Rulesets API ответил HTTP 403 и указал, что private repository protection требует GitHub Pro. Репозиторий остаётся private; до доступности protection работать через fix/feature branches, pull requests, review и checks. Не выполнять прямой push в `main`.
+- Перед следующими изменениями сохранить датированный backup клиентской папки вне worktree и проверить читаемость архива. Оригинальный CLOTHES и seed хранить отдельно.
+- Перед задачей проверять clean `git status`; после работы просматривать staged filenames и diff. Публиковать только клиентскую ветку и открывать PR без merge до подтверждения.
+- Откат интегрированного изменения выполнять новым reviewed `git revert` commit. Не применять reset, force push или clean. При восстановлении сначала сравнить remote commit IDs и файлы с verified snapshot; менять только клиентскую папку.
+
+### Проверки и ограничения
+
+Typecheck, lint, production build, 172/172 Vitest, 43/43 production storefront/order smoke и 26/26 chat smoke прошли на локальных изолированных данных. Development storefront smoke один раз показал 42/43: токен присутствовал в Next Flight dev script; production build privacy check прошёл. Checkout timeout не воспроизвёлся, его точная причина неизвестна. Установка сообщила о 16 dependency advisories; автоматические исправления не применялись.
+
+Production smoke использовал локальный build-phase override только для чтения demo fixtures. Это не deployment и настройку нельзя переносить в production runtime. Emerald Heritage redesign не начинался.
+
 ## 1. Архитектура текущего проекта
 
 - Next.js 15.5.29, App Router, React 19 и TypeScript. Витрина использует серверные страницы и RU/UZ-маршруты /ru и /uz; админ-панель размещена под /admin.

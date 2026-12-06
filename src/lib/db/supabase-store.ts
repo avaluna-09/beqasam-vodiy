@@ -684,7 +684,13 @@ export class SupabaseRepository implements StoreRepository {
     if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
     const { data } = await this.adminClient
       .from("orders").select("*, items:order_items(*)").eq("access_token", token).maybeSingle();
-    return (data as Order) ?? null;
+    if (!data) return null;
+
+    // The access token is only a lookup credential. Do not return it to callers
+    // that render the public tracking page or serialize order data.
+    const safeOrder = { ...(data as Order) };
+    delete safeOrder.access_token;
+    return safeOrder;
   }
 
   /* ---------------- Payments ---------------- */

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 vi.mock("@/lib/db", () => ({
-  isSupabaseConfigured: () => false,
+  isDemoStorageAllowed: () => true,
 }));
 
 import {

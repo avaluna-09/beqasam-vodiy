@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "@/styles/globals.css";
 import { fontDisplay, fontSans } from "@/lib/fonts";
 import { getAdminRole } from "@/lib/admin/auth";
-import { isSupabaseConfigured } from "@/lib/db";
+import { isDemoStorageAllowed } from "@/lib/db";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const role = await getAdminRole();
-  const demoMode = !isSupabaseConfigured();
+  const demoMode = isDemoStorageAllowed();
 
   return (
     <html lang="ru" className={cn(fontSans.variable, fontDisplay.variable)}>

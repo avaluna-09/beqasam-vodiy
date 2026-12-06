@@ -4,6 +4,7 @@ import { getChatSession } from "@/lib/chat/session";
 import { getChatStore } from "@/lib/chat/store";
 import { chatMessageSchema } from "@/lib/chat/validation";
 import { sendChatNotification } from "@/lib/telegram/notify";
+import { isSupabaseConfigurationError } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   const session = await getChatSession();
@@ -25,7 +26,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "validation", code: parsed.error.issues[0]?.message }, { status: 400 });
   }
 
-  const store = getChatStore();
+  let store: ReturnType<typeof getChatStore>;
+  try {
+    store = getChatStore();
+  } catch (error) {
+    if (isSupabaseConfigurationError(error)) {
+      return NextResponse.json({ error: "chat_unavailable" }, { status: 503 });
+    }
+    throw error;
+  }
   const thread = await store.getThreadBySessionHash(session.sessionHash);
   if (!thread) return NextResponse.json({ error: "no_thread" }, { status: 404 });
 

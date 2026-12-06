@@ -6,7 +6,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getStore, isSupabaseConfigured } from "@/lib/db";
+import { getStore, isDemoStorageAllowed, isSupabaseConfigured } from "@/lib/db";
 import type { OutfitInput, SizeGuideInput } from "@/lib/db/repository";
 import {
   assertPermission,
@@ -40,12 +40,14 @@ export async function loginAction(
   _prev: { error?: string } | null,
   formData: FormData
 ): Promise<{ error?: string }> {
-  if (!isSupabaseConfigured()) {
+  if (isDemoStorageAllowed()) {
     const password = String(formData.get("password") ?? "");
     if (!checkDemoPassword(password)) {
       return { error: "Неверный пароль администратора" };
     }
     await setDemoAdminCookie();
+  } else if (!isSupabaseConfigured()) {
+    return { error: "Supabase не настроен для production" };
   } else {
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
