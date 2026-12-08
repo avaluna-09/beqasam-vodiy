@@ -5,6 +5,7 @@ import { getChatStore } from "@/lib/chat/store";
 import { chatMessageSchema } from "@/lib/chat/validation";
 import { sendChatNotification } from "@/lib/telegram/notify";
 import { isSupabaseConfigurationError } from "@/lib/db";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 export async function POST(request: NextRequest) {
   const session = await getChatSession();
@@ -15,13 +16,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "rate_limit", retryAfterSec: limit.retryAfterSec }, { status: 429 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
-  const parsed = chatMessageSchema.safeParse(body);
+  const body = await readJsonBody(request, 16 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
+  const parsed = chatMessageSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: "validation", code: parsed.error.issues[0]?.message }, { status: 400 });
   }

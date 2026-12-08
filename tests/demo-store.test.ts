@@ -130,6 +130,28 @@ describe("DemoRepository checkout", () => {
     expect(orders).toHaveLength(1);
   });
 
+  it("does not disclose a prior order when another phone reuses its key", async () => {
+    const product = await store.getProductBySlug("silk-slip-dress");
+    const variant = product!.variants![0];
+    const before = variant.stock_quantity;
+    const idempotencyKey = "shared-order-key-123";
+    const first = await store.createOrder(orderInput({
+      idempotency_key: idempotencyKey,
+      items: [{ variant_id: variant.id, quantity: 1 }],
+    }));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+
+    const replay = await store.createOrder(orderInput({
+      idempotency_key: idempotencyKey,
+      customer_phone: "+998 90 555 55 55",
+    }));
+    expect(replay).toEqual({ ok: false, error: "validation", message: "idempotency_conflict" });
+    expect(await store.adminListOrders()).toHaveLength(1);
+    const snapshots = await store.getVariantSnapshots([variant.id]);
+    expect(snapshots[0].stock).toBe(before - 1);
+  });
+
   it("rejects empty carts and unknown variants", async () => {
     const empty = await store.createOrder(orderInput({ items: [] }));
     expect(empty.ok).toBe(false);
@@ -220,8 +242,10 @@ describe("Phase 2 — inventory journal, reservations and tracking", () => {
     const result = await store.createOrder(orderInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.order.access_token).toBeTruthy();
-    expect((await store.getOrderByAccessToken(result.order.access_token!))?.id).toBe(result.order.id);
+    expect(result.order.access_token).toMatch(/^[0-9a-f-]{36}$/i);
+    const trackedOrder = await store.getOrderByAccessToken(result.order.access_token!);
+    expect(trackedOrder?.id).toBe(result.order.id);
+    expect(trackedOrder).not.toHaveProperty("access_token");
     expect(await store.getOrderByAccessToken("wrong-token")).toBeNull();
   });
 

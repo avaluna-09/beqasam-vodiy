@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStore } from "@/lib/db";
 import { MAX_CART_QUANTITY } from "@/lib/cart/stock";
 import { cartValidateSchema } from "@/lib/validation/checkout";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 /**
  * Re-validates cart items against current database prices and stock.
@@ -9,14 +10,10 @@ import { cartValidateSchema } from "@/lib/validation/checkout";
  * for cart display, and checkout re-checks everything again server-side.
  */
 export async function POST(request: NextRequest) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
+  const body = await readJsonBody(request, 16 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
 
-  const parsed = cartValidateSchema.safeParse(body);
+  const parsed = cartValidateSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: "validation" }, { status: 400 });
   }

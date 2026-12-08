@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import type {
   CatalogFilters,
   CatalogResult,
@@ -37,6 +38,7 @@ import type {
   ProductInput,
   SizeGuideInput,
   StoreRepository,
+  TrackedOrder,
   VariantInput,
 } from "./repository";
 
@@ -189,9 +191,7 @@ function uid(prefix: string): string {
 }
 
 function accessToken(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
+  return randomUUID();
 }
 
 function logMovement(
@@ -485,7 +485,14 @@ export class DemoRepository implements StoreRepository {
       const existingId = db.idempotency[input.idempotency_key];
       if (existingId) {
         const existing = db.orders.find((o) => o.id === existingId);
-        if (existing) return { ok: true, order: existing };
+        if (existing) {
+          const existingPhone = existing.customer_phone.replace(/\D/g, "");
+          const submittedPhone = input.customer_phone.replace(/\D/g, "");
+          if (existingPhone !== submittedPhone) {
+            return { ok: false, error: "validation", message: "idempotency_conflict" };
+          }
+          return { ok: true, order: existing };
+        }
       }
 
       if (!input.items.length) return { ok: false, error: "empty_cart" };
@@ -1120,16 +1127,28 @@ export class DemoRepository implements StoreRepository {
       .sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  async getOrderByAccessToken(token: string): Promise<Order | null> {
+  async getOrderByAccessToken(token: string): Promise<TrackedOrder | null> {
     const db = load();
     const order = db.orders.find((o) => o.access_token === token);
     if (!order) return null;
 
-    // The access token is only a lookup credential. Do not return it to callers
-    // that render the public tracking page or serialize order data.
-    const safeOrder = { ...order };
-    delete safeOrder.access_token;
-    return safeOrder;
+    // Whitelist the public tracking fields. This keeps the bearer token,
+    // contact details and internal notes out of the page and client DTOs.
+    return {
+      id: order.id,
+      order_number: order.order_number,
+      order_status: order.order_status,
+      total_uzs: order.total_uzs,
+      created_at: order.created_at,
+      items: (order.items ?? []).map((item) => ({
+        id: item.id,
+        product_name_snapshot: item.product_name_snapshot,
+        size_snapshot: item.size_snapshot,
+        color_snapshot: item.color_snapshot,
+        quantity: item.quantity,
+        line_total_uzs: item.line_total_uzs,
+      })),
+    };
   }
 
   /* ---------------- Payments ---------------- */

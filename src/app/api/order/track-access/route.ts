@@ -3,10 +3,12 @@ import { z } from "zod";
 import { getStore } from "@/lib/db";
 import {
   ORDER_ACCESS_COOKIE,
+  ORDER_ACCESS_COOKIE_PATH,
   ORDER_ACCESS_TTL_SECONDS,
   isValidOrderAccessToken,
 } from "@/lib/order/access";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 export const dynamic = "force-dynamic";
 
@@ -37,13 +39,19 @@ function grantAccess(
   request: NextRequest,
   token: string
 ): NextResponse {
+  const secure = request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production";
   response.cookies.set(ORDER_ACCESS_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production",
-    path: "/",
+    secure,
+    path: ORDER_ACCESS_COOKIE_PATH,
     maxAge: ORDER_ACCESS_TTL_SECONDS,
   });
+  // Remove cookies created by older releases that used Path=/.
+  response.headers.append(
+    "Set-Cookie",
+    `${ORDER_ACCESS_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+  );
   return response;
 }
 
@@ -95,13 +103,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return noStore(NextResponse.json({ error: "invalid_json" }, { status: 400 }));
-  }
-  const parsed = bodySchema.safeParse(body);
+  const body = await readJsonBody(request, 4 * 1024);
+  if (!body.ok) return noStore(jsonBodyErrorResponse(body));
+  const parsed = bodySchema.safeParse(body.value);
   if (!parsed.success || !isValidOrderAccessToken(parsed.data.token)) {
     return noStore(NextResponse.json({ error: "invalid_token" }, { status: 400 }));
   }

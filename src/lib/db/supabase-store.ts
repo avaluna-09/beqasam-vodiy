@@ -31,6 +31,7 @@ import type {
   ProductInput,
   SizeGuideInput,
   StoreRepository,
+  TrackedOrder,
   VariantInput,
 } from "./repository";
 
@@ -680,17 +681,19 @@ export class SupabaseRepository implements StoreRepository {
     return (data ?? []) as OrderStatusEvent[];
   }
 
-  async getOrderByAccessToken(token: string): Promise<Order | null> {
+  async getOrderByAccessToken(token: string): Promise<TrackedOrder | null> {
     if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
-    const { data } = await this.adminClient
-      .from("orders").select("*, items:order_items(*)").eq("access_token", token).maybeSingle();
+    const { data, error } = await this.adminClient
+      .from("orders")
+      .select(
+        "id,order_number,order_status,total_uzs,created_at,items:order_items(id,product_name_snapshot,size_snapshot,color_snapshot,quantity,line_total_uzs)"
+      )
+      .eq("access_token", token)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
     if (!data) return null;
 
-    // The access token is only a lookup credential. Do not return it to callers
-    // that render the public tracking page or serialize order data.
-    const safeOrder = { ...(data as Order) };
-    delete safeOrder.access_token;
-    return safeOrder;
+    return data as TrackedOrder;
   }
 
   /* ---------------- Payments ---------------- */

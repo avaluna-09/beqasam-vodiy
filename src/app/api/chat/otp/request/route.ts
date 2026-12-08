@@ -3,6 +3,7 @@ import { checkRateLimitWithLimit } from "@/lib/rate-limit";
 import { deliverOtp, generateOtpCode, hashOtp, otpExpiry } from "@/lib/chat/otp";
 import { getChatStore } from "@/lib/chat/store";
 import { chatOtpRequestSchema } from "@/lib/chat/validation";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,13 +15,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "rate_limit", retryAfterSec: limit.retryAfterSec }, { status: 429 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
-  const parsed = chatOtpRequestSchema.safeParse(body);
+  const body = await readJsonBody(request, 4 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
+  const parsed = chatOtpRequestSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: "validation", code: "phone" }, { status: 400 });
   }

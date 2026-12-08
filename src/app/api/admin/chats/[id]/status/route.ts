@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminChatIdentity } from "@/lib/chat/admin";
 import { getChatStore } from "@/lib/chat/store";
 import { chatStatusSchema } from "@/lib/chat/validation";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 export async function POST(
   request: NextRequest,
@@ -11,13 +12,9 @@ export async function POST(
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const { id } = await params;
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
-  const parsed = chatStatusSchema.safeParse(body);
+  const body = await readJsonBody(request, 8 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
+  const parsed = chatStatusSchema.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "validation" }, { status: 400 });
 
   try {

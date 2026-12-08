@@ -49,6 +49,12 @@ function envFromFile(name) {
   return line.slice(line.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "");
 }
 
+function setCookieHeaders(response) {
+  if (typeof response.headers.getSetCookie === "function") return response.headers.getSetCookie();
+  const header = response.headers.get("set-cookie") ?? "";
+  return header.split(/,(?=\s*[^;,=]+=)/).map((value) => value.trim()).filter(Boolean);
+}
+
 await waitForServer();
 console.log(`Smoke test against ${BASE}\n`);
 
@@ -135,6 +141,13 @@ const validate = await fetch(`${BASE}/api/cart/validate`, {
 const validateBody = await validate.json();
 check("cart/validate returns server price", validate.status === 200 && validateBody.results?.[0]?.unitPrice > 0, JSON.stringify(validateBody).slice(0, 200));
 
+const oversizedJson = await fetch(`${BASE}/api/checkout`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ customer_name: "x".repeat(70 * 1024) }),
+});
+check("oversized JSON request is rejected with 413", oversizedJson.status === 413, `status=${oversizedJson.status}`);
+
 const key = `smoke-${Date.now()}`;
 const payload = {
   customer_name: "Смоук Тест",
@@ -174,6 +187,13 @@ const order2 = await fetch(`${BASE}/api/checkout`, {
 });
 const order2Body = await order2.json();
 check("idempotent repeat returns same order", order2.status === 200 && order2Body.orderNumber === order1Body.orderNumber);
+
+const foreignReplay = await fetch(`${BASE}/api/checkout`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ ...payload, customer_phone: "+998 90 555 55 55" }),
+});
+check("idempotency key cannot replay an order to a different phone", foreignReplay.status === 400, `status=${foreignReplay.status}`);
 
 const cookie = (order1.headers.get("set-cookie") ?? "").split(";")[0];
 const success = await get(`/ru/order/success?number=${order1Body.orderNumber}`, { headers: { cookie } });
@@ -224,23 +244,47 @@ check(
 );
 
 const createdOrder = db2.orders?.find((o) => o.order_number === order1Body.orderNumber);
+const checkoutCookies = setCookieHeaders(order1).join("; ");
+check(
+  "checkout stores tracking access in a short-lived httpOnly cookie",
+  checkoutCookies.includes("clothes_order_access=") &&
+    checkoutCookies.includes("HttpOnly") &&
+    /Max-Age=1800/i.test(checkoutCookies) &&
+    /SameSite=Lax/i.test(checkoutCookies) &&
+    /Path=\/api\/order\/track/i.test(checkoutCookies),
+  "tracking credential must stay out of the response body"
+);
+check(
+  "order success page does not expose the tracking token in Flight/HTML",
+  success.status === 200 && !successHtml.includes(createdOrder?.access_token ?? "never-match"),
+  `status=${success.status}`
+);
 const goodToken = await fetch(`${BASE}/api/order/track-access`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ token: createdOrder?.access_token ?? "" }),
 });
-const accessCookie = (goodToken.headers.get("set-cookie") ?? "").split(";")[0];
+const accessSetCookie = setCookieHeaders(goodToken).find(
+  (cookie) => cookie.startsWith("clothes_order_access=") && /Path=\/api\/order\/track/i.test(cookie)
+) ?? "";
+const accessCookie = accessSetCookie.split(";")[0];
 check(
   "valid tracking token sets short-lived httpOnly cookie",
   goodToken.status === 200 &&
     accessCookie.startsWith("clothes_order_access=") &&
-    (goodToken.headers.get("set-cookie") ?? "").includes("HttpOnly"),
+    accessSetCookie.includes("HttpOnly") &&
+    /Max-Age=1800/i.test(accessSetCookie) &&
+    /SameSite=Lax/i.test(accessSetCookie),
   `status=${goodToken.status}`
 );
-const tracked = await get("/ru/order/track", { headers: { cookie: accessCookie } });
-const trackedHtml = await tracked.text();
-const hasTrackedOrderNumber = trackedHtml.includes(order1Body.orderNumber ?? "CL-");
-const hasTrackedProductName = trackedHtml.includes(dress.name_ru);
+// The cookie path is scoped to /api/order/track, so it is not sent on this
+// HTML request and cannot appear in Next Flight request-header serialization.
+const trackedPage = await get("/ru/order/track");
+const trackedHtml = await trackedPage.text();
+const tracked = await get("/api/order/track", { headers: { cookie: accessCookie } });
+const trackedBody = await tracked.json();
+const hasTrackedOrderNumber = trackedBody.order?.order_number === order1Body.orderNumber;
+const hasTrackedProductName = trackedBody.order?.items?.some((item) => item.product_name_snapshot === dress.name_ru);
 const accessTokenForCheck = createdOrder?.access_token ?? "never-match";
 const accessTokenIndex = trackedHtml.indexOf(accessTokenForCheck);
 const exposesAccessToken = accessTokenIndex >= 0;
@@ -259,13 +303,26 @@ const tokenScript = tokenScriptStart >= 0 && tokenScriptEnd >= 0
 const tokenScriptDiagnostics = tokenScript
   ? ` next_flight=${tokenScript.includes("self.__next_f.push")} access_token_field=${/access_token|accessToken/.test(tokenScript)} cookie_name=${tokenScript.includes("clothes_order_access")} order_number_field=${tokenScript.includes("order_number")} script_chars=${tokenScript.length}`
   : "";
+const tokenSample = exposesAccessToken
+  ? trackedHtml
+      .slice(Math.max(0, accessTokenIndex - 120), accessTokenIndex + accessTokenForCheck.length + 120)
+      .replaceAll(accessTokenForCheck, "[REDACTED_TOKEN]")
+  : "";
 check(
   "tracking page shows real order from cookie without exposing token in HTML",
-  tracked.status === 200 &&
+  trackedPage.status === 200 &&
     hasTrackedOrderNumber &&
     hasTrackedProductName &&
     !exposesAccessToken,
-  `status=${tracked.status} order=${hasTrackedOrderNumber} item=${hasTrackedProductName} token_exposed=${exposesAccessToken} context=${tokenContext}${tokenScriptDiagnostics}`
+  `page_status=${trackedPage.status} api_status=${tracked.status} order=${hasTrackedOrderNumber} item=${hasTrackedProductName} token_exposed=${exposesAccessToken} context=${tokenContext}${tokenScriptDiagnostics}${tokenSample ? ` sample=${JSON.stringify(tokenSample)}` : ""}`
+);
+const trackedJson = JSON.stringify(trackedBody);
+check(
+  "tracking API excludes token and customer/private fields",
+  tracked.status === 200 &&
+    !trackedJson.includes(accessTokenForCheck) &&
+    !["access_token", "customer_phone", "delivery_address", "internal_notes", "payment_preference"].some((key) => key in (trackedBody.order ?? {})),
+  `status=${tracked.status}`
 );
 
 const legacyLink = await fetch(

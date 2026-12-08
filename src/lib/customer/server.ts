@@ -5,6 +5,7 @@ import { getStore } from "@/lib/db";
 import type { StoreRepository } from "@/lib/db/repository";
 import { checkRateLimitWithLimit } from "@/lib/rate-limit";
 import { attachCustomerCookie, resolveCustomer } from "./session";
+export { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
 
 /** Shared server-side plumbing for the anonymous customer-list APIs. */
 
@@ -55,14 +56,6 @@ export async function customerRespond(
   return newToken ? attachCustomerCookie(response, newToken) : response;
 }
 
-export async function readJsonBody(request: NextRequest): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
-}
-
 /** Product IDs are accepted only when a real active product exists. */
 export async function isActiveProduct(productId: string): Promise<boolean> {
   try {
@@ -73,9 +66,9 @@ export async function isActiveProduct(productId: string): Promise<boolean> {
   }
 }
 
-export function validationError(issue?: { path?: (string | number)[] }): NextResponse {
+export function validationError(issue?: { path?: PropertyKey[] }): NextResponse {
   return NextResponse.json(
-    { error: "validation", field: issue?.path?.join(".") ?? "body" },
+    { error: "validation", field: issue?.path?.map(String).join(".") ?? "body" },
     { status: 400 }
   );
 }

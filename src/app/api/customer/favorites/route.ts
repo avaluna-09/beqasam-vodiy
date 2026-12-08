@@ -14,6 +14,7 @@ import {
   customerRespond,
   favoriteBodySchema,
   isActiveProduct,
+  jsonBodyErrorResponse,
   readJsonBody,
   validationError,
   viewBodySchema,
@@ -73,7 +74,9 @@ export async function POST(request: NextRequest) {
   const limited = customerRateLimit("favorites-write", request, 60);
   if (limited) return limited;
 
-  const parsed = favoriteBodySchema.safeParse(await readJsonBody(request));
+  const body = await readJsonBody(request, 16 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
+  const parsed = favoriteBodySchema.safeParse(body.value);
   if (!parsed.success) return validationError(parsed.error.issues[0]);
   const { productId, favorite } = parsed.data;
   if (!(await isActiveProduct(productId))) return validationError({ path: ["productId"] });
@@ -111,7 +114,9 @@ export async function DELETE(request: NextRequest) {
   const limited = customerRateLimit("favorites-write", request, 60);
   if (limited) return limited;
 
-  const parsed = viewBodySchema.safeParse(await readJsonBody(request));
+  const body = await readJsonBody(request, 16 * 1024);
+  if (!body.ok) return jsonBodyErrorResponse(body);
+  const parsed = viewBodySchema.safeParse(body.value);
   if (!parsed.success) return validationError(parsed.error.issues[0]);
   const { productId } = parsed.data;
   if (!(await isActiveProduct(productId))) return validationError({ path: ["productId"] });

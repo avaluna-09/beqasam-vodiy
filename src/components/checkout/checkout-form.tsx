@@ -15,6 +15,16 @@ import { useCartStockSync } from "@/lib/cart/use-cart-stock";
 
 type Errors = Partial<Record<string, string>>;
 
+function secureIdempotencyKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues === "function") {
+    const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+    return `checkout-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+  throw new Error("Secure random number generation is unavailable");
+}
+
 function normalizePhoneInput(raw: string): string {
   let digits = raw.replace(/\D/g, "");
   if (digits.startsWith("998")) digits = digits.slice(3);
@@ -40,11 +50,7 @@ export function CheckoutForm({
     retry: retryStockCheck,
   } = useCartStockSync(locale);
   const checkoutReady = stockStatus === "done" && cartWithinStock(items);
-  const idempotencyKey = useRef<string>(
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `key-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
+  const idempotencyKey = useRef<string>(secureIdempotencyKey());
 
   const shippingMethods = settings.shipping_methods.filter((m) => m.is_active);
   const paymentMethods = settings.payment_methods.filter((m) => m.enabled);

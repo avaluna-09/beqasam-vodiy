@@ -5,6 +5,13 @@ import { checkoutSchema } from "@/lib/validation/checkout";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendOrderNotification } from "@/lib/telegram/notify";
 import { formatPhone } from "@/lib/utils";
+import { jsonBodyErrorResponse, readJsonBody } from "@/lib/http/json-body";
+import {
+  ORDER_ACCESS_COOKIE,
+  ORDER_ACCESS_COOKIE_PATH,
+  ORDER_ACCESS_TTL_SECONDS,
+  isValidOrderAccessToken,
+} from "@/lib/order/access";
 
 /**
  * Server-side checkout. Prices and stock are read from the database inside
@@ -25,14 +32,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return jsonBodyErrorResponse(body);
 
-  const parsed = checkoutSchema.safeParse(body);
+  const parsed = checkoutSchema.safeParse(body.value);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     return NextResponse.json(
@@ -100,7 +103,10 @@ export async function POST(request: NextRequest) {
     // never fail the order because of notification problems
   }
 
-  const response = NextResponse.json({ ok: true, orderNumber: order.order_number });
+  const response = NextResponse.json(
+    { ok: true, orderNumber: order.order_number },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
   // Gate the order-success details to the browser that created the order
   response.cookies.set("clothes_last_order", order.order_number, {
     httpOnly: true,
@@ -109,5 +115,22 @@ export async function POST(request: NextRequest) {
     maxAge: 60 * 60,
     path: "/",
   });
+  // Keep the tracking credential in an httpOnly cookie instead of passing it
+  // through a client component prop or a Next.js Flight payload.
+  if (isValidOrderAccessToken(order.access_token)) {
+    const secure = request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production";
+    response.cookies.set(ORDER_ACCESS_COOKIE, order.access_token.trim(), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure,
+      maxAge: ORDER_ACCESS_TTL_SECONDS,
+      path: ORDER_ACCESS_COOKIE_PATH,
+    });
+    // Remove cookies created by older releases that used Path=/.
+    response.headers.append(
+      "Set-Cookie",
+      `${ORDER_ACCESS_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+    );
+  }
   return response;
 }

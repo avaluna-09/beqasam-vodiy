@@ -21,6 +21,7 @@ function check(name, cond, extra = "") {
 }
 
 function envFromFile(name) {
+  if (process.env[name]) return process.env[name];
   const file = path.join(process.cwd(), ".env.local");
   if (!fs.existsSync(file)) return process.env[name];
   const line = fs

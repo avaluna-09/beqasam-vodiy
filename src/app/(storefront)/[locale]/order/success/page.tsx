@@ -7,7 +7,6 @@ import { getDictionary } from "@/lib/i18n";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { formatPrice } from "@/lib/utils";
 import { regionName } from "@/lib/regions";
-import { OrderAccessButton } from "@/components/order/order-access";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -81,13 +80,9 @@ export default async function OrderSuccessPage({
           {order.access_token && (
             <div className="mt-6 border-t border-line pt-5">
               <p className="eyebrow">{dict.order.trackLink}</p>
-              <OrderAccessButton
-                token={order.access_token}
-                locale={l}
-                label={dict.order.trackOrder}
-                errorLabel={dict.order.trackError}
-                submittingLabel={dict.order.trackSubmitting}
-              />
+              <Link href={`/${l}/order/track`} className="line-link mt-2 inline-block text-[12px]">
+                {dict.order.trackOrder} →
+              </Link>
             </div>
           )}
         </div>

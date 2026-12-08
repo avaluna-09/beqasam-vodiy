@@ -16,7 +16,7 @@ export const checkoutSchema = z.object({
   delivery_type: z.string().min(1, "required").max(60),
   customer_comment: z.string().trim().max(500).optional().nullable(),
   payment_preference: z.string().min(1).max(60),
-  privacy_agreed: z.literal(true, { errorMap: () => ({ message: "privacy" }) }),
+  privacy_agreed: z.literal(true, { error: "privacy" }),
   locale: z.enum(["ru", "uz"]),
   idempotency_key: z.string().min(8).max(80),
   // honeypot — must stay empty

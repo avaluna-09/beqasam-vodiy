@@ -1,6 +1,7 @@
 /** Shared constants and validation for passwordless order tracking access. */
 
 export const ORDER_ACCESS_COOKIE = "clothes_order_access";
+export const ORDER_ACCESS_COOKIE_PATH = "/api/order/track";
 export const ORDER_ACCESS_TTL_SECONDS = 30 * 60;
 
 /** Order access tokens are unguessable UUID-like values generated server-side. */

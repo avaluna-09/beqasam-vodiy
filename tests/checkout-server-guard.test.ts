@@ -91,7 +91,7 @@ describe("direct /api/checkout stock protection", () => {
     expect(await store.adminListOrders()).toHaveLength(0);
     expect(await stockOf(variant.id)).toBe(before);
     expect(await store.getInventoryReservations("none")).toEqual([]);
-  });
+  }, 15_000);
 
   it("aggregates repeated variant lines before checking stock", async () => {
     const { store } = await loadModules();

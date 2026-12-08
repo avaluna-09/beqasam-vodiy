@@ -4,6 +4,7 @@ import type {
   Category,
   Gender,
   Order,
+  OrderItem,
   OrderStatus,
   PaymentStatus,
   InventoryMovement,
@@ -36,6 +37,21 @@ export interface CreateOrderInput {
 export type CreateOrderResult =
   | { ok: true; order: Order }
   | { ok: false; error: "empty_cart" | "unavailable" | "validation" | "internal"; message?: string };
+
+/** Minimal public projection returned by bearer-token order tracking. */
+export interface TrackedOrder {
+  id: string;
+  order_number: string;
+  order_status: OrderStatus;
+  total_uzs: number;
+  created_at: string;
+  items: Pick<
+    OrderItem,
+    "id" | "product_name_snapshot" | "size_snapshot" | "color_snapshot" | "quantity" | "line_total_uzs"
+  >[];
+}
+
+export type TrackedOrderHistoryEvent = Pick<OrderStatusEvent, "id" | "to_status" | "created_at">;
 
 export interface ProductInput {
   slug?: string;
@@ -201,7 +217,7 @@ export interface StoreRepository {
 
   // Order history + secure tracking
   getOrderStatusHistory(orderId: string): Promise<OrderStatusEvent[]>;
-  getOrderByAccessToken(token: string): Promise<Order | null>;
+  getOrderByAccessToken(token: string): Promise<TrackedOrder | null>;
 
   // Payments
   getPayments(orderId: string): Promise<PaymentRecord[]>;
