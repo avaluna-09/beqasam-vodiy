@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
+import { printSmokeHttpSummary, sanitizeDiagnostic, smokeFetch } from "./smoke-http.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 let passed = 0;
@@ -16,7 +17,7 @@ function check(name, cond, extra = "") {
     console.log(`  PASS  ${name}`);
   } else {
     failed++;
-    console.log(`  FAIL  ${name} ${extra}`);
+    console.log(`  FAIL  ${name} ${sanitizeDiagnostic(extra)}`);
   }
 }
 
@@ -33,14 +34,16 @@ function envFromFile(name) {
 }
 
 async function waitForServer() {
-  for (let i = 0; i < 60; i++) {
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
     try {
-      const res = await fetch(`${BASE}/ru`, { redirect: "manual" });
+      const remainingMs = Math.max(1, deadline - Date.now());
+      const res = await fetch(`${BASE}/ru`, { redirect: "manual", signal: AbortSignal.timeout(Math.min(2000, remainingMs)) });
       if (res.status > 0) return;
     } catch {
       /* not up yet */
     }
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => setTimeout(r, Math.min(250, Math.max(1, deadline - Date.now()))));
   }
   throw new Error(`Server did not start within 60s: ${BASE}`);
 }
@@ -49,7 +52,7 @@ async function request(urlPath, { method = "GET", body, cookie } = {}) {
   const headers = {};
   if (body !== undefined) headers["content-type"] = "application/json";
   if (cookie) headers.cookie = cookie;
-  const res = await fetch(`${BASE}${urlPath}`, {
+  const res = await smokeFetch(`${BASE}${urlPath}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -107,6 +110,10 @@ check(
 );
 const adminApiGate = await request("/api/admin/chats");
 check("admin chat API rejects unauthenticated requests", adminApiGate.status === 401);
+const adminReadGate = await request("/api/admin/chats/00000000-0000-0000-0000-000000000000/read", {
+  method: "POST",
+});
+check("admin chat mutation rejects unauthenticated requests", adminReadGate.status === 401, `status=${adminReadGate.status}`);
 
 const secret = envFromFile("SESSION_SECRET") || "dev-only-secret-change-me";
 const adminCookie = `clothes_admin_session=admin.${createHmac("sha256", secret)
@@ -190,7 +197,7 @@ check(
   adminDetail.status === 200 &&
     adminDetail.json?.messages?.length === 1 &&
     adminDetail.json?.thread?.customerPhone === phone.replace(/\D/g, ""),
-  JSON.stringify(adminDetail.json?.thread ?? {}).slice(0, 200)
+  `status=${adminDetail.status} messages=${adminDetail.json?.messages?.length ?? 0} phone_present=${Boolean(adminDetail.json?.thread?.customerPhone)}`
 );
 const adminRead = await request(`/api/admin/chats/${threadId}/read`, {
   method: "POST",
@@ -255,7 +262,7 @@ const otpRequest = await request("/api/chat/otp/request", {
 check(
   "demo OTP is issued without SMS",
   otpRequest.status === 200 && /^\d{6}$/.test(otpRequest.json?.devCode ?? ""),
-  JSON.stringify(otpRequest.json).slice(0, 200)
+  `status=${otpRequest.status} dev_code_present=${/^\d{6}$/.test(otpRequest.json?.devCode ?? "")}`
 );
 const badOtp = await request("/api/chat/otp/verify", {
   method: "POST",
@@ -274,10 +281,11 @@ check(
     recovered.json?.thread?.id === threadId &&
     recovered.json?.messages?.length === 2 &&
     recovered.json?.thread?.identityVerified === true,
-  JSON.stringify(recovered.json).slice(0, 200)
+  `status=${recovered.status} thread_matches=${recovered.json?.thread?.id === threadId} message_count=${recovered.json?.messages?.length ?? 0} identity_verified=${recovered.json?.thread?.identityVerified === true}`
 );
 const stillPrivate = await request("/api/chat/state");
 check("history remains private to signed sessions", stillPrivate.status === 200 && stillPrivate.json?.thread === null);
 
+printSmokeHttpSummary("Chat");
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

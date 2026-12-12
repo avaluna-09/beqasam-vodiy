@@ -13,7 +13,8 @@
     "check:production-readiness": "node scripts/production-readiness.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "smoke:chat": "node scripts/chat-smoke.mjs",
-    "smoke:isolated": "node scripts/isolated-smoke.mjs",
+    "smoke:isolated": "node scripts/verify-local.mjs",
+    "verify:local": "node scripts/verify-local.mjs",
     "vercel:check": "node scripts/vercel-check.mjs"
   },
   "engines": {

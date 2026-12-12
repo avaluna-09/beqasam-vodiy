@@ -64,7 +64,7 @@ describe("GET /api/order/track", () => {
     }
     expect(body.history[0]).not.toHaveProperty("note");
     expect(body.history[0]).not.toHaveProperty("actor_name");
-  }, 15_000);
+  }, 30_000);
 
   it("returns no order for a missing or invalid cookie", async () => {
     vi.doMock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));

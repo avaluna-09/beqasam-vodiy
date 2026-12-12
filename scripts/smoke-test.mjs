@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
+import { printSmokeHttpSummary, sanitizeDiagnostic, smokeFetch } from "./smoke-http.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const DATA_DIR = process.env.DEMO_DATA_DIR ?? path.join(process.cwd(), ".data");
@@ -19,25 +20,27 @@ function check(name, cond, extra = "") {
     console.log(`  PASS  ${name}`);
   } else {
     failed++;
-    console.log(`  FAIL  ${name} ${extra}`);
+    console.log(`  FAIL  ${name} ${sanitizeDiagnostic(extra)}`);
   }
 }
 
 async function waitForServer() {
-  for (let i = 0; i < 60; i++) {
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
     try {
-      const res = await fetch(`${BASE}/ru`, { redirect: "manual" });
+      const remainingMs = Math.max(1, deadline - Date.now());
+      const res = await fetch(`${BASE}/ru`, { redirect: "manual", signal: AbortSignal.timeout(Math.min(2000, remainingMs)) });
       if (res.status > 0) return;
     } catch {
       /* not up yet */
     }
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => setTimeout(r, Math.min(250, Math.max(1, deadline - Date.now()))));
   }
   throw new Error("Server did not start within 60s");
 }
 
 async function get(path, opts = {}) {
-  return fetch(`${BASE}${path}`, { redirect: "manual", ...opts });
+  return smokeFetch(`${BASE}${path}`, { redirect: "manual", ...opts });
 }
 
 function envFromFile(name) {
@@ -133,7 +136,7 @@ const db = JSON.parse(fs.readFileSync(dbPath, "utf8"));
 const dress = db.products.find((p) => p.slug === "silk-slip-dress");
 const variant = dress.variants.find((v) => v.stock_quantity > 0);
 
-const validate = await fetch(`${BASE}/api/cart/validate`, {
+const validate = await smokeFetch(`${BASE}/api/cart/validate`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ items: [{ variantId: variant.id, quantity: 1 }] }),
@@ -141,7 +144,7 @@ const validate = await fetch(`${BASE}/api/cart/validate`, {
 const validateBody = await validate.json();
 check("cart/validate returns server price", validate.status === 200 && validateBody.results?.[0]?.unitPrice > 0, JSON.stringify(validateBody).slice(0, 200));
 
-const oversizedJson = await fetch(`${BASE}/api/checkout`, {
+const oversizedJson = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ customer_name: "x".repeat(70 * 1024) }),
@@ -165,14 +168,14 @@ const payload = {
   items: [{ variant_id: variant.id, quantity: 1 }],
 };
 
-const badPhone = await fetch(`${BASE}/api/checkout`, {
+const badPhone = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ ...payload, customer_phone: "+7 900 123 45 67", idempotency_key: `${key}-bad` }),
 });
 check("checkout rejects non-UZ phone -> 400", badPhone.status === 400, `status=${badPhone.status}`);
 
-const order1 = await fetch(`${BASE}/api/checkout`, {
+const order1 = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify(payload),
@@ -180,7 +183,7 @@ const order1 = await fetch(`${BASE}/api/checkout`, {
 const order1Body = await order1.json();
 check("checkout creates order", order1.status === 200 && /^CL-\d{6}$/.test(order1Body.orderNumber ?? ""), JSON.stringify(order1Body).slice(0, 200));
 
-const order2 = await fetch(`${BASE}/api/checkout`, {
+const order2 = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify(payload),
@@ -188,7 +191,7 @@ const order2 = await fetch(`${BASE}/api/checkout`, {
 const order2Body = await order2.json();
 check("idempotent repeat returns same order", order2.status === 200 && order2Body.orderNumber === order1Body.orderNumber);
 
-const foreignReplay = await fetch(`${BASE}/api/checkout`, {
+const foreignReplay = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ ...payload, customer_phone: "+998 90 555 55 55" }),
@@ -210,7 +213,7 @@ const v2 = db2.products.find((p) => p.slug === "silk-slip-dress").variants.find(
 check("stock decremented once (idempotency)", v2.stock_quantity === variant.stock_quantity - 1, `before=${variant.stock_quantity} after=${v2.stock_quantity}`);
 
 // --- Phase 5 hardening: fail-closed payments + secure tracking ---
-const stubPayment = await fetch(`${BASE}/api/checkout`, {
+const stubPayment = await smokeFetch(`${BASE}/api/checkout`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ ...payload, payment_preference: "click", idempotency_key: `${key}-stub` }),
@@ -232,7 +235,7 @@ check(
     trackPage.headers.get("x-content-type-options") === "nosniff"
 );
 
-const badToken = await fetch(`${BASE}/api/order/track-access`, {
+const badToken = await smokeFetch(`${BASE}/api/order/track-access`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ token: "00000000-0000-0000-0000-000000000000" }),
@@ -259,7 +262,7 @@ check(
   success.status === 200 && !successHtml.includes(createdOrder?.access_token ?? "never-match"),
   `status=${success.status}`
 );
-const goodToken = await fetch(`${BASE}/api/order/track-access`, {
+const goodToken = await smokeFetch(`${BASE}/api/order/track-access`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ token: createdOrder?.access_token ?? "" }),
@@ -303,18 +306,13 @@ const tokenScript = tokenScriptStart >= 0 && tokenScriptEnd >= 0
 const tokenScriptDiagnostics = tokenScript
   ? ` next_flight=${tokenScript.includes("self.__next_f.push")} access_token_field=${/access_token|accessToken/.test(tokenScript)} cookie_name=${tokenScript.includes("clothes_order_access")} order_number_field=${tokenScript.includes("order_number")} script_chars=${tokenScript.length}`
   : "";
-const tokenSample = exposesAccessToken
-  ? trackedHtml
-      .slice(Math.max(0, accessTokenIndex - 120), accessTokenIndex + accessTokenForCheck.length + 120)
-      .replaceAll(accessTokenForCheck, "[REDACTED_TOKEN]")
-  : "";
 check(
   "tracking page shows real order from cookie without exposing token in HTML",
   trackedPage.status === 200 &&
     hasTrackedOrderNumber &&
     hasTrackedProductName &&
     !exposesAccessToken,
-  `page_status=${trackedPage.status} api_status=${tracked.status} order=${hasTrackedOrderNumber} item=${hasTrackedProductName} token_exposed=${exposesAccessToken} context=${tokenContext}${tokenScriptDiagnostics}${tokenSample ? ` sample=${JSON.stringify(tokenSample)}` : ""}`
+  `page_status=${trackedPage.status} api_status=${tracked.status} order=${hasTrackedOrderNumber} item=${hasTrackedProductName} token_exposed=${exposesAccessToken} context=${tokenContext}${tokenScriptDiagnostics}`
 );
 const trackedJson = JSON.stringify(trackedBody);
 check(
@@ -325,7 +323,7 @@ check(
   `status=${tracked.status}`
 );
 
-const legacyLink = await fetch(
+const legacyLink = await smokeFetch(
   `${BASE}/ru/order/track?token=${encodeURIComponent(createdOrder?.access_token ?? "")}`,
   { redirect: "follow" }
 );
@@ -336,7 +334,7 @@ check(
     new URL(legacyLink.url).pathname === "/ru/order/track" &&
     !legacyLink.url.includes("token=") &&
     !legacyHtml.includes(createdOrder?.access_token ?? "never-match"),
-  `finalUrl=${legacyLink.url}`
+  `final_path=${new URL(legacyLink.url).pathname} token_query=${new URL(legacyLink.url).searchParams.has("token")}`
 );
 
 const customerLists = await get("/api/customer/lists");
@@ -350,7 +348,7 @@ check(
     customerSetCookie.includes("HttpOnly"),
   `status=${customerLists.status}`
 );
-const badFavorite = await fetch(`${BASE}/api/customer/favorites`, {
+const badFavorite = await smokeFetch(`${BASE}/api/customer/favorites`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ productId: "../bad", favorite: true }),
@@ -359,7 +357,7 @@ check("customer API rejects bad productId -> 400", badFavorite.status === 400, `
 
 // --- Phase 6: scheduled reservation cleanup ---
 const cronPath = "/api/cron/release-expired-reservations";
-const cronUnauthorized = await fetch(`${BASE}${cronPath}`);
+const cronUnauthorized = await smokeFetch(`${BASE}${cronPath}`);
 check(
   "cron cleanup rejects missing secret -> 401",
   cronUnauthorized.status === 401 &&
@@ -368,7 +366,7 @@ check(
 );
 const cronSecret = process.env.CRON_SECRET;
 if (cronSecret) {
-  const cronAuthorized = await fetch(`${BASE}${cronPath}`, {
+  const cronAuthorized = await smokeFetch(`${BASE}${cronPath}`, {
     headers: { authorization: `Bearer ${cronSecret}` },
   });
   const cronBody = await cronAuthorized.json();
@@ -384,5 +382,6 @@ if (cronSecret) {
   console.log("  SKIP  cron cleanup with secret (CRON_SECRET not set for smoke run)");
 }
 
+printSmokeHttpSummary("Storefront");
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

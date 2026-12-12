@@ -130,6 +130,30 @@ describe("DemoRepository checkout", () => {
     expect(orders).toHaveLength(1);
   });
 
+  it("serializes concurrent retries with the same idempotency key", async () => {
+    const product = await store.getProductBySlug("silk-slip-dress");
+    const variant = product!.variants![0];
+    const before = variant.stock_quantity;
+    const input = orderInput({
+      idempotency_key: "concurrent-retry-key-123",
+      items: [{ variant_id: variant.id, quantity: 1 }],
+    });
+
+    const [first, retry] = await Promise.all([
+      store.createOrder(input),
+      store.createOrder(input),
+    ]);
+
+    expect(first.ok && retry.ok).toBe(true);
+    if (first.ok && retry.ok) {
+      expect(retry.order.id).toBe(first.order.id);
+      expect(retry.order.order_number).toBe(first.order.order_number);
+    }
+    expect(await store.adminListOrders()).toHaveLength(1);
+    const snapshots = await store.getVariantSnapshots([variant.id]);
+    expect(snapshots[0].stock).toBe(before - 1);
+  });
+
   it("does not disclose a prior order when another phone reuses its key", async () => {
     const product = await store.getProductBySlug("silk-slip-dress");
     const variant = product!.variants![0];

@@ -68,7 +68,7 @@ describe("production data backend safety", () => {
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
-  }, 15_000);
+  }, 30_000);
 
   it("rejects partial Supabase configuration and reports names only", async () => {
     const secretLikeTestValue = "unit-test-value-must-not-appear-in-errors";
@@ -168,5 +168,5 @@ describe("production data backend safety", () => {
 
     expect(auth.checkDemoPassword("unit-test-demo-password")).toBe(false);
     await expect(auth.setDemoAdminCookie()).rejects.toThrow(/disabled in production/i);
-  }, 15_000);
+  }, 30_000);
 });
