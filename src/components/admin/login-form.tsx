@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { loginAction } from "@/lib/admin/actions";
+import { brandConfig } from "@/lib/brand/config";
 
 export function LoginForm({ supabaseMode }: { supabaseMode: boolean }) {
   const [state, formAction, pending] = useActionState(loginAction, null);
@@ -11,7 +12,7 @@ export function LoginForm({ supabaseMode }: { supabaseMode: boolean }) {
     <div className="flex min-h-dvh items-center justify-center px-5">
       <div className="w-full max-w-sm">
         <p className="text-center font-display text-3xl font-medium uppercase tracking-[0.3em] text-ivory">
-          Clothes
+          {brandConfig.name}
         </p>
         <p className="mt-2 text-center text-[11px] uppercase tracking-luxe text-muted-dark">
           Панель управления магазином

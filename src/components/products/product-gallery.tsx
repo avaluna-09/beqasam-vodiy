@@ -15,6 +15,7 @@ export function ProductGallery({
   closeLabel,
   previousLabel,
   nextLabel,
+  demoLabel,
 }: {
   images: ProductImage[];
   locale: Locale;
@@ -22,6 +23,7 @@ export function ProductGallery({
   closeLabel: string;
   previousLabel: string;
   nextLabel: string;
+  demoLabel?: string;
 }) {
   const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -46,7 +48,8 @@ export function ProductGallery({
     return <div className="skeleton aspect-[3/4] w-full" />;
   }
 
-  const alt = locale === "uz" ? current.alt_uz : current.alt_ru;
+  const imageAlt = locale === "uz" ? current.alt_uz : current.alt_ru;
+  const alt = demoLabel ? `${demoLabel}: ${imageAlt}` : imageAlt;
 
   return (
     <div>
@@ -64,6 +67,11 @@ export function ProductGallery({
           sizes="(min-width: 1024px) 50vw, 100vw"
           className="product-image object-cover"
         />
+        {demoLabel && (
+          <span className="pointer-events-none absolute left-3 top-3 z-10 max-w-[calc(100%-1.5rem)] bg-burgundy px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wideish text-cream shadow-sm">
+            {demoLabel}
+          </span>
+        )}
         <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center border border-line bg-cream text-chocolate opacity-0 backdrop-blur-sm transition-all duration-500 ease-silk group-hover:opacity-100 group-focus-visible:opacity-100">
           <ZoomIn className="h-4 w-4" aria-hidden />
         </span>
@@ -114,6 +122,11 @@ export function ProductGallery({
           <div className="relative h-[86svh] w-[92vw] max-w-3xl">
             <Image src={current.url} alt={alt} fill sizes="92vw" className="object-contain" />
           </div>
+          {demoLabel && (
+            <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] bg-burgundy px-3 py-2 text-[10px] font-semibold uppercase tracking-wideish text-cream shadow-sm sm:left-8 sm:top-8">
+              {demoLabel}
+            </span>
+          )}
           {images.length > 1 && (
             <span
               className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold uppercase tracking-luxe text-champagne"

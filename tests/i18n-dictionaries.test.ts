@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ru } from "@/lib/i18n/dictionaries/ru";
 import { uz } from "@/lib/i18n/dictionaries/uz";
+import { defaultLocale, locales } from "@/lib/i18n/config";
+import { middleware } from "@/middleware";
+import { NextRequest } from "next/server";
 
 type DictObject = Record<string, unknown>;
 
@@ -33,6 +36,13 @@ function placeholders(value: unknown): string[] {
 }
 
 describe("RU/UZ dictionaries", () => {
+  it("prefers Uzbek Latin and redirects unlocalized storefront paths to /uz", () => {
+    expect(defaultLocale).toBe("uz");
+    expect(locales[0]).toBe("uz");
+    const response = middleware(new NextRequest("https://beqasam.test/catalog?sort=newest"));
+    expect(response?.headers.get("location")).toBe("https://beqasam.test/uz/catalog?sort=newest");
+  });
+
   it("has identical key paths", () => {
     expect(paths(uz).sort()).toEqual(paths(ru).sort());
   });

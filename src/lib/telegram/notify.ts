@@ -2,6 +2,7 @@ import "server-only";
 import type { ChatMessage, ChatThread, Order } from "@/types";
 import { formatPrice } from "@/lib/utils";
 import { regionName } from "@/lib/regions";
+import { brandConfig } from "@/lib/brand/config";
 
 /**
  * Telegram Bot API notification. Server-only: the bot token never reaches
@@ -34,7 +35,7 @@ export function buildOrderMessage(order: Order): string {
     order.delivery_fee_uzs == null ? "уточняется" : formatPrice(order.delivery_fee_uzs);
 
   return [
-    `<b>CLOTHES — НОВЫЙ ЗАКАЗ</b>`,
+    `<b>${brandConfig.name} — НОВЫЙ ЗАКАЗ</b>`,
     ``,
     `<b>Номер:</b> #${order.order_number}`,
     `<b>Клиент:</b> ${escapeHtml(order.customer_name)}`,
@@ -100,7 +101,7 @@ export async function sendOrderNotification(order: Order): Promise<TelegramResul
 export function buildChatMessage(thread: ChatThread, message: ChatMessage): string {
   const product = thread.productSnapshot;
   return [
-    `<b>CLOTHES — НОВОЕ СООБЩЕНИЕ В ЧАТЕ</b>`,
+    `<b>${brandConfig.name} — НОВОЕ СООБЩЕНИЕ В ЧАТЕ</b>`,
     ``,
     `<b>Клиент:</b> ${escapeHtml(thread.customerName)}`,
     `<b>Телефон:</b> ${escapeHtml(thread.customerPhone)}`,

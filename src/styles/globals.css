@@ -18,28 +18,28 @@
   }
 
   ::selection {
-    background: #76513c;
-    color: #f5f0e6;
+    background: #102c21;
+    color: #f7f3ea;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #a8794f #f5f0e6;
+    scrollbar-color: #c3a269 #f7f3ea;
   }
   *::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   *::-webkit-scrollbar-thumb {
-    background: #a8794f;
+    background: #c3a269;
     border-radius: 999px;
   }
   *::-webkit-scrollbar-track {
-    background: #f5f0e6;
+    background: #f7f3ea;
   }
 
   :focus-visible {
-    outline: 1px solid #76513c;
+    outline: 2px solid #1e4937;
     outline-offset: 3px;
   }
 
@@ -78,6 +78,13 @@
 }
 
 @layer components {
+  .brand-woven-pattern {
+    background-image:
+      repeating-linear-gradient(45deg, rgb(30 73 55 / 0.06) 0 1px, transparent 1px 13px),
+      repeating-linear-gradient(-45deg, rgb(195 162 105 / 0.08) 0 1px, transparent 1px 13px);
+    background-size: 26px 26px;
+  }
+
   .container-site {
     @apply mx-auto w-full max-w-site px-4 sm:px-8 lg:px-12;
   }
@@ -99,7 +106,7 @@
   }
   .section-kicker::before {
     content: "";
-    @apply h-px w-8 bg-bronze;
+    @apply h-px w-8 bg-antiqueGold;
   }
 
   .pistachio-panel {
@@ -107,7 +114,7 @@
   }
 
   .bronze-rule {
-    @apply h-px w-full bg-bronze/45;
+    @apply h-px w-full bg-antiqueGold/70;
   }
 
   /* Buttons — quiet, architectural, no shine */

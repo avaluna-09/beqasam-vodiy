@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { isValidOrderAccessToken } from "@/lib/order/access";
 import { OrderAccessForm } from "@/components/order/order-access";
 import { OrderTrackingDetails } from "@/components/order/order-tracking-details";
+import { brandConfig } from "@/lib/brand/config";
 import type { OrderStatus } from "@/types";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -19,7 +20,7 @@ export default async function OrderTrackPage({
   searchParams: Promise<{ token?: string; error?: string }>;
 }) {
   const { locale } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const { token, error } = await searchParams;
 
   // Legacy links are exchanged in a route handler before any page renders, so
@@ -38,7 +39,7 @@ export default async function OrderTrackPage({
   return (
     <div className="container-site pb-24 pt-16 sm:pt-24">
       <div className="mx-auto max-w-2xl">
-        <p className="eyebrow">CLOTHES</p>
+        <p className="eyebrow">{brandConfig.name}</p>
         <h1 className="editorial-title mt-5 text-[clamp(2.4rem,6vw,4rem)] text-chocolate">
           {dict.order.trackOrder}
         </h1>

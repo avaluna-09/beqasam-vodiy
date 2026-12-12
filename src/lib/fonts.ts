@@ -1,17 +1,18 @@
 import { Manrope, Cormorant_Garamond } from "next/font/google";
+import { brandConfig, brandFontSubsets } from "@/lib/brand/config";
 
-/** UI font — full Cyrillic + Latin support */
+/** UI font — Latin Extended and Cyrillic Extended cover Uzbek and Russian glyphs. */
 export const fontSans = Manrope({
-  subsets: ["latin", "cyrillic"],
+  subsets: [...brandFontSubsets],
   variable: "--font-sans",
   display: "swap",
 });
 
-/** Editorial display font — full Cyrillic + Latin support */
+/** Display font — same script coverage, with swap to keep text visible during load. */
 export const fontDisplay = Cormorant_Garamond({
-  subsets: ["latin", "cyrillic"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
+  subsets: [...brandFontSubsets],
+  weight: [...brandConfig.typography.displayWeights],
+  style: [...brandConfig.typography.displayStyles],
   variable: "--font-display",
   display: "swap",
 });

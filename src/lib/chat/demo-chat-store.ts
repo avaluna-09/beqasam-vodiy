@@ -14,6 +14,7 @@ import type {
 } from "@/types";
 import type { ChatIdentifyData, ChatRepository } from "./store";
 import type { ChatProductSnapshotInput } from "./validation";
+import { brandConfig } from "@/lib/brand/config";
 
 /** Local file-backed chat storage for DEMO mode only. */
 interface ThreadRecord extends ChatThread {
@@ -58,7 +59,7 @@ function freshDb(): ChatDb {
     messages: [],
     otps: [],
     operators: [
-      { userId: "demo-operator", displayName: "Менеджер CLOTHES", isActive: true },
+      { userId: "demo-operator", displayName: `${brandConfig.name} · demo`, isActive: true },
     ],
   };
 }

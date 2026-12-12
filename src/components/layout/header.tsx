@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { Heart, Menu, MessageCircle, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
-import type { StoreSettings } from "@/types";
 import { cn, formatPrice } from "@/lib/utils";
+import { brandConfig, getBrandContent } from "@/lib/brand/config";
 import { useCart } from "@/components/cart/cart-context";
 import { useCustomerLists } from "@/components/customer/customer-lists-context";
 import { broadcastFavoritesDrawer } from "@/lib/customer/ui-events";
@@ -23,13 +23,9 @@ function stripLocale(pathname: string): string {
 export function Header({
   locale,
   dict,
-  settings,
-  demoMode,
 }: {
   locale: Locale;
   dict: Dictionary;
-  settings: StoreSettings;
-  demoMode: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -46,6 +42,7 @@ export function Header({
   // whole header into a client-only Suspense boundary, which makes React
   // hydrate the cart badge with localStorage values and raises error #418.
   const [qs, setQs] = useState("");
+  const brand = getBrandContent(locale);
 
   useEffect(() => {
     setQs(typeof window === "undefined" ? "" : window.location.search.slice(1));
@@ -97,13 +94,11 @@ export function Header({
     window.dispatchEvent(new CustomEvent("clothes:open-chat"));
   }
 
-  const announcement = locale === "uz" ? settings.announcement_uz : settings.announcement_ru;
-
   return (
     <>
-      {settings.announcement_enabled && announcement && (
-        <div className="border-b border-line bg-cream px-4 py-2 text-center text-[10px] font-medium uppercase tracking-luxe text-chocolate">
-          {announcement}
+      {brandConfig.preview.active && (
+        <div className="border-b border-champagne/50 bg-deepEmerald px-4 py-2 text-center text-[10px] leading-relaxed tracking-wide text-cream sm:text-[11px]" role="status">
+          {brand.previewNotice}
         </div>
       )}
 
@@ -121,9 +116,14 @@ export function Header({
 
           <Link
             href={`/${locale}`}
-            className="font-display text-[18px] font-medium uppercase leading-none tracking-[0.24em] text-chocolate transition-colors duration-500 hover:text-bronze sm:text-[21px] sm:tracking-[0.36em] md:text-[27px] md:tracking-[0.42em]"
+            aria-label={brandConfig.name}
+            className="flex min-w-0 items-center gap-2 text-deepEmerald transition-colors hover:text-heritageGreen"
           >
-            Clothes
+            <Image src={brandConfig.logo.src} alt={brandConfig.logo.alt[locale]} width={38} height={38} priority className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <span className="flex min-w-0 flex-col font-display font-medium uppercase leading-[0.92]">
+              <span className="text-[12px] tracking-[0.08em] sm:text-[15px]">BEQASAM</span>
+              <span className="mt-1 text-[9px] tracking-[0.3em] sm:text-[10px]">VODIY</span>
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-9 lg:flex" aria-label="Main">
@@ -207,11 +207,6 @@ export function Header({
           </div>
         </div>
 
-        {demoMode && (
-          <div className="border-t border-line bg-pistachio/40 px-4 py-1.5 text-center text-[9px] leading-relaxed tracking-wide text-chocolate">
-            {dict.demoBanner}
-          </div>
-        )}
       </header>
 
       {/* Search overlay */}
@@ -262,7 +257,7 @@ export function Header({
           <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-cream shadow-luxe animate-slide-up">
             <div className="flex items-center justify-between border-b border-line px-6 py-5">
               <div>
-                <p className="eyebrow">CLOTHES</p>
+                <p className="eyebrow">{brandConfig.name}</p>
                 <h2 className="mt-1 font-display text-3xl font-light text-chocolate">{dict.favorites.title}</h2>
               </div>
               <button
@@ -400,7 +395,10 @@ export function Header({
       {menuOpen && (
         <div ref={menuRef} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-cream animate-fade-in outline-none md:hidden" role="dialog" aria-modal="true" aria-label={dict.nav.menu}>
           <div className="container-site flex h-16 items-center justify-between border-b border-line">
-            <span className="font-display text-xl font-medium uppercase tracking-[0.36em] text-chocolate">Clothes</span>
+            <span className="flex items-center gap-2 text-deepEmerald">
+              <Image src={brandConfig.logo.src} alt={brandConfig.logo.alt[locale]} width={32} height={32} />
+              <span className="font-display text-sm font-medium uppercase tracking-[0.08em]">BEQASAM VODIY</span>
+            </span>
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
@@ -432,7 +430,7 @@ export function Header({
               <MessageCircle className="h-3.5 w-3.5" aria-hidden strokeWidth={1.4} />
               {dict.chat.title}
             </button>
-            <p className="text-[10px] uppercase tracking-luxe text-muted">{settings.tagline}</p>
+            <p className="text-right text-[10px] leading-relaxed text-heritageGreen">{brandConfig.slogan[locale]}</p>
           </div>
         </div>
       )}

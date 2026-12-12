@@ -4,6 +4,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { getAdminRole } from "@/lib/admin/auth";
 import { roleCan } from "@/lib/admin/permissions";
 import { isDemoStorageAllowed } from "@/lib/db";
+import { brandConfig } from "@/lib/brand/config";
 import { getChatStore } from "./store";
 
 export interface AdminChatIdentity {
@@ -19,7 +20,7 @@ export async function getAdminChatIdentity(): Promise<AdminChatIdentity | null> 
   if (!roleCan(await getAdminRole(), "chats")) return null;
 
   if (isDemoStorageAllowed()) {
-    return { userId: "demo-operator", displayName: "Менеджер CLOTHES" };
+    return { userId: "demo-operator", displayName: `${brandConfig.name} · demo` };
   }
 
   const cookieStore = await cookies();
@@ -54,7 +55,7 @@ export async function getAdminChatIdentity(): Promise<AdminChatIdentity | null> 
 
   const identity: AdminChatIdentity = {
     userId: user.id,
-    displayName: user.email?.split("@")[0] || "Менеджер CLOTHES",
+    displayName: user.email?.split("@")[0] || `${brandConfig.name} · demo`,
   };
   try {
     await chat.upsertOperator({ ...identity, isActive: true });

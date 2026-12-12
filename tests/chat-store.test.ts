@@ -53,7 +53,7 @@ describe("demo chat store", () => {
       senderType: "seller",
       body: "Да, размер M в наличии",
       senderId: "demo-operator",
-      senderName: "Менеджер CLOTHES",
+      senderName: "Менеджер BEQASAM VODIY",
     });
 
     let state = await store.getState(hash);
@@ -112,6 +112,6 @@ describe("demo chat store", () => {
     expect(closed.status).toBe("closed");
     const assigned = await store.assign(thread.id, "demo-operator");
     expect(assigned.assignedTo).toBe("demo-operator");
-    expect(assigned.assignedToName).toBe("Менеджер CLOTHES");
+    expect(assigned.assignedToName).toBe("BEQASAM VODIY · demo");
   });
 });

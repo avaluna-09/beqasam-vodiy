@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { brandConfig } from "@/lib/brand/config";
 import {
   Boxes,
   FolderTree,
@@ -50,7 +51,7 @@ export function AdminNav({ demoMode, role }: { demoMode: boolean; role: StaffRol
     <aside className="on-dark flex shrink-0 flex-col border-b border-cream/10 bg-espresso lg:min-h-dvh lg:w-60 lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between px-5 py-5 lg:block">
         <Link href={landingPathForRole(role)} className="font-display text-lg font-medium uppercase tracking-[0.28em] text-cream">
-          Clothes
+          {brandConfig.name}
         </Link>
         <p className="mt-1 hidden text-[10px] uppercase tracking-luxe text-pistachio/60 lg:block">
           {ROLE_LABELS[role]} {demoMode && "· демо"}

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getStore } from "@/lib/db";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { effectivePrice, totalStock, type Product } from "@/types";
 import { recommendCompleteLook, recommendSimilarProducts } from "@/lib/looks/recommend";
 import { pickEffectiveGuides } from "@/lib/sizing/guides";
@@ -15,6 +15,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ProductViewTracker } from "@/components/products/product-view-tracker";
 import { CompleteLook } from "@/components/products/complete-look";
 import { Reveal } from "@/components/ui/reveal";
+import { brandConfig } from "@/lib/brand/config";
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -22,10 +23,10 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const store = getStore();
   const product = await store.getProductBySlug(slug);
-  if (!product) return { title: "CLOTHES" };
+  if (!product) return { title: brandConfig.name };
   const name = l === "uz" ? product.name_uz : product.name_ru;
   const description = (l === "uz" ? product.description_uz : product.description_ru).slice(0, 160);
   const image = product.images?.[0]?.url;
@@ -38,16 +39,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     openGraph: {
       type: "website",
-      title: `${name} — CLOTHES`,
+      title: `${name} — ${brandConfig.name}`,
       description,
-      images: image ? [{ url: image }] : undefined,
+      images: !product.is_demo && image ? [{ url: image }] : undefined,
     },
+    robots: product.is_demo ? { index: false, follow: true } : undefined,
   };
 }
 
 export default async function ProductPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const dict = await getDictionary(l);
   const store = getStore();
   const product = await store.getProductBySlug(slug);
@@ -123,7 +125,7 @@ export default async function ProductPage({ params }: PageProps) {
       i.url.startsWith("http") ? i.url : `${siteUrl}${i.url}`
     ),
     sku: product.variants?.[0]?.sku,
-    brand: { "@type": "Brand", name: "CLOTHES" },
+    brand: { "@type": "Brand", name: brandConfig.name },
     offers: {
       "@type": "Offer",
       priceCurrency: "UZS",
@@ -151,10 +153,12 @@ export default async function ProductPage({ params }: PageProps) {
   return (
     <div className="container-site pt-7 md:pt-12">
       <ProductViewTracker productId={product.id} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      {!product.is_demo && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
 
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-luxe text-chocolate">
@@ -186,6 +190,7 @@ export default async function ProductPage({ params }: PageProps) {
             closeLabel={dict.common.close}
             previousLabel={dict.product.imagePrevious}
             nextLabel={dict.product.imageNext}
+            demoLabel={product.is_demo ? dict.product.demoImageLabel : undefined}
           />
         </Reveal>
 
@@ -199,7 +204,7 @@ export default async function ProductPage({ params }: PageProps) {
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-bronze" aria-hidden />
               <p className="eyebrow">
-                {product.category ? (l === "uz" ? product.category.name_uz : product.category.name_ru) : "CLOTHES"}
+                 {product.category ? (l === "uz" ? product.category.name_uz : product.category.name_ru) : brandConfig.name}
               </p>
             </div>
             <h1 className="editorial-title mt-5 text-[clamp(2.5rem,4.5vw,4.5rem)] text-chocolate">

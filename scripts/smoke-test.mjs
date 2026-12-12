@@ -63,7 +63,7 @@ console.log(`Smoke test against ${BASE}\n`);
 
 // --- Pages ---
 const root = await get("/");
-check("GET / redirects to /ru", [301, 302, 307, 308].includes(root.status) && (root.headers.get("location") ?? "").includes("/ru"), `status=${root.status}`);
+check("GET / redirects to default Uzbek locale", [301, 302, 307, 308].includes(root.status) && (root.headers.get("location") ?? "").includes("/uz"), `status=${root.status}`);
 
 for (const p of ["/ru", "/uz", "/ru/women", "/ru/men", "/ru/catalog", "/ru/about", "/ru/delivery", "/ru/returns", "/ru/contact", "/ru/privacy", "/ru/terms", "/ru/cart", "/ru/checkout"]) {
   const res = await get(p);
@@ -73,14 +73,21 @@ for (const p of ["/ru", "/uz", "/ru/women", "/ru/men", "/ru/catalog", "/ru/about
 
 const product = await get("/ru/product/silk-slip-dress");
 const productHtml = await product.text();
-check("GET product page -> 200 + JSON-LD", product.status === 200 && productHtml.includes("application/ld+json"), `status=${product.status}`);
+check(
+  "GET demo product page -> 200, noindex, and no Product JSON-LD",
+  product.status === 200 && productHtml.includes("noindex") && !productHtml.includes("application/ld+json"),
+  `status=${product.status}`
+);
 
 const missing = await get("/ru/product/does-not-exist");
 check("unknown product -> 404", missing.status === 404, `status=${missing.status}`);
 
 const sitemap = await get("/sitemap.xml");
 const sitemapText = await sitemap.text();
-check("sitemap.xml lists both locales", sitemap.status === 200 && sitemapText.includes("/ru/product/") && sitemapText.includes("/uz/product/"));
+check(
+  "sitemap.xml lists both locales and excludes demo products",
+  sitemap.status === 200 && sitemapText.includes("/ru/") && sitemapText.includes("/uz/") && !sitemapText.includes("/product/silk-slip-dress")
+);
 
 const robots = await get("/robots.txt");
 const robotsText = await robots.text();

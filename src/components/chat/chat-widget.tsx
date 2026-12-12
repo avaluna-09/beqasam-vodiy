@@ -17,6 +17,7 @@ import { mergeMessages } from "@/lib/chat/client-sync";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
 import { cn, formatPrice } from "@/lib/utils";
+import { brandConfig } from "@/lib/brand/config";
 import { Modal } from "@/components/ui/modal";
 import { watchFavoritesDrawer } from "@/lib/customer/ui-events";
 
@@ -405,7 +406,7 @@ export function ChatWidget({ locale, dict }: { locale: Locale; dict: Dictionary 
                 <div className="mx-auto max-w-[92%] text-center">
                   <span className="mx-auto mb-3 block h-px w-10 bg-bronze" aria-hidden />
                   <p className="font-display text-[15px] leading-relaxed text-chocolate">{t.greeting}</p>
-                  <span className="mt-1 block text-[10px] tracking-luxe text-chocolate/90">CLOTHES</span>
+                  <span className="mt-1 block text-[10px] tracking-luxe text-chocolate/90">{brandConfig.name}</span>
                 </div>
                 {chat.messages.map((message) => (
                   <div

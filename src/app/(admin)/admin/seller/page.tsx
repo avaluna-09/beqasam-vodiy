@@ -6,11 +6,12 @@ import { requirePermission } from "@/lib/admin/auth";
 import { formatDateTime } from "@/lib/admin/labels";
 import { selectSellerDashboardData, type SellerRecentMessage } from "@/lib/admin/seller-dashboard";
 import { getAdminChatIdentity } from "@/lib/chat/admin";
+import { brandConfig } from "@/lib/brand/config";
 import { getChatStore } from "@/lib/chat/store";
 import type { ChatThread, ChatThreadStatus } from "@/types";
 
 export const metadata: Metadata = {
-  title: "Панель продавца — CLOTHES",
+  title: `Панель продавца — ${brandConfig.name}`,
   robots: { index: false, follow: false },
 };
 

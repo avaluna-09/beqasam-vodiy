@@ -1,20 +1,17 @@
 import Link from "next/link";
-import { Instagram, Send } from "lucide-react";
+import { Instagram } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
-import type { StoreSettings } from "@/types";
+import { brandConfig, getBrandContent } from "@/lib/brand/config";
 
 export function Footer({
   locale,
   dict,
-  settings,
-  demoMode,
 }: {
   locale: Locale;
   dict: Dictionary;
-  settings: StoreSettings;
-  demoMode: boolean;
 }) {
+  const brand = getBrandContent(locale);
   const year = new Date().getFullYear();
   const shopLinks = [
     { href: `/${locale}/women`, label: dict.nav.women },
@@ -36,44 +33,31 @@ export function Footer({
       <div className="h-px w-full bg-champagne/50" aria-hidden />
 
       <div className="container-site border-b border-bronze/40 py-16 md:py-20">
-        <Link href={`/${locale}`} className="block font-display text-[13vw] font-light uppercase leading-[0.8] tracking-[-0.04em] text-cream sm:text-8xl lg:text-[132px]">
-          Clothes
+        <Link href={`/${locale}`} className="block font-display text-[clamp(3rem,11vw,8.25rem)] font-light uppercase leading-[0.9] tracking-[-0.04em] text-cream">
+          {brandConfig.name}
         </Link>
         <div className="mt-8 flex flex-col gap-4 border-t border-bronze/40 pt-6 md:flex-row md:items-end md:justify-between">
-          <p className="max-w-md text-[12px] uppercase tracking-luxe text-champagne">{settings.tagline}</p>
-          <p className="font-display text-xl italic text-cream/75">Contemporary fashion. Timeless elegance.</p>
+          <p className="max-w-md text-[12px] uppercase tracking-wideish text-champagne">{brandConfig.slogan[locale]}</p>
+          <p className="font-display text-xl text-cream/75">{brand.brandDescription}</p>
         </div>
       </div>
 
       <div className="container-site grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="eyebrow text-champagne">CLOTHES</p>
+          <p className="eyebrow text-champagne">{brandConfig.name}</p>
           <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-cream/70">
-            {locale === "uz"
-              ? "Ayollar va erkaklar kiyimi. Oʻzbekiston boʻylab yetkazib berish."
-              : "Женская и мужская одежда. Доставка по Узбекистану."}
+            {brand.brandDescription}
           </p>
           <div className="mt-7 flex items-center gap-3">
-            {settings.instagram_url ? (
+            {brandConfig.social.instagram ? (
               <a
-                href={settings.instagram_url}
+                href={brandConfig.social.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={dict.footer.instagram}
                 className="flex h-10 w-10 items-center justify-center border border-champagne/40 text-cream/70 transition-colors hover:border-champagne hover:text-champagne"
               >
                 <Instagram className="h-4 w-4" aria-hidden strokeWidth={1.4} />
-              </a>
-            ) : null}
-            {settings.telegram_url ? (
-              <a
-                href={settings.telegram_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={dict.footer.telegram}
-                className="flex h-10 w-10 items-center justify-center border border-champagne/40 text-cream/70 transition-colors hover:border-champagne hover:text-champagne"
-              >
-                <Send className="h-4 w-4" aria-hidden strokeWidth={1.4} />
               </a>
             ) : null}
           </div>
@@ -110,9 +94,9 @@ export function Footer({
           <ul className="mt-6 space-y-4 text-[13px] text-cream/70">
             <li>
               <span className="mb-1 block text-[10px] uppercase tracking-luxe text-cream/40">{dict.footer.phone}</span>
-              {settings.contact_phone ? (
-                <a href={`tel:${settings.contact_phone.replace(/[^\d+]/g, "")}`} className="transition-colors hover:text-champagne">
-                  {settings.contact_phone}
+              {brandConfig.contacts.phone ? (
+                <a href={`tel:${brandConfig.contacts.phone.replace(/[^\d+]/g, "")}`} className="transition-colors hover:text-champagne">
+                  {brandConfig.contacts.phone}
                 </a>
               ) : (
                 <span>{dict.info.contactTbd}</span>
@@ -120,7 +104,7 @@ export function Footer({
             </li>
             <li>
               <span className="mb-1 block text-[10px] uppercase tracking-luxe text-cream/40">{dict.footer.address}</span>
-              <span>{settings.business_address || dict.info.contactTbd}</span>
+              <span>{brandConfig.contacts.address || dict.info.contactTbd}</span>
             </li>
           </ul>
         </div>
@@ -128,8 +112,8 @@ export function Footer({
 
       <div className="border-t border-bronze/40">
         <div className="container-site flex flex-col items-center justify-between gap-3 py-6 text-[10px] tracking-wide text-cream/50 sm:flex-row">
-          <p>© {year} CLOTHES. {dict.footer.rights}</p>
-          {demoMode && <p>{dict.footer.demoNote}</p>}
+          <p>© {year} {brandConfig.name}. {dict.footer.rights}</p>
+          {brandConfig.preview.active && <p>{brand.previewNotice}</p>}
         </div>
       </div>
     </footer>

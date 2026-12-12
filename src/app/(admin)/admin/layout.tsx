@@ -5,9 +5,10 @@ import { getAdminRole } from "@/lib/admin/auth";
 import { isDemoStorageAllowed } from "@/lib/db";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { cn } from "@/lib/utils";
+import { brandConfig } from "@/lib/brand/config";
 
 export const metadata: Metadata = {
-  title: "Админ-панель — CLOTHES",
+  title: `Админ-панель — ${brandConfig.name}`,
   robots: { index: false, follow: false },
 };
 

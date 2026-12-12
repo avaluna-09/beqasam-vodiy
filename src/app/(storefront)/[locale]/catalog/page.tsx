@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getStore } from "@/lib/db";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { parseCatalogParams, collectColors } from "@/lib/catalog-params";
 import { CatalogView } from "@/components/products/catalog-view";
 
@@ -11,7 +11,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const dict = await getDictionary(isLocale(locale) ? locale : "ru");
+  const dict = await getDictionary(isLocale(locale) ? locale : defaultLocale);
   return {
     title: dict.catalog.title,
     alternates: { canonical: `/${locale}/catalog`, languages: { ru: "/ru/catalog", uz: "/uz/catalog" } },
@@ -26,7 +26,7 @@ export default async function CatalogPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const dict = await getDictionary(l);
   const store = getStore();
   const sp = await searchParams;
@@ -44,7 +44,7 @@ export default async function CatalogPage({
   return (
     <>
       <div className="container-site pt-12">
-        <p className="eyebrow">Catalog</p>
+          <p className="eyebrow">{dict.catalog.title}</p>
         <h1 className="mt-3 font-display text-4xl font-light uppercase tracking-wideish text-chocolate md:text-5xl">
           {state.search ? `${dict.catalog.search}: «${state.search}»` : dict.catalog.title}
         </h1>

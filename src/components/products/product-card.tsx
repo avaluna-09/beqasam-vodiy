@@ -235,6 +235,15 @@ export function ProductCard({
         </Link>
 
         <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
+          {product.is_demo && (
+            <span
+              className="max-w-[calc(100%-2.75rem)] bg-burgundy px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wideish text-cream"
+              aria-label={dict.product.demoNote}
+              title={dict.product.demoNote}
+            >
+              {dict.product.demoBadge}
+            </span>
+          )}
           {isNew && (
             <span className="bg-pistachio px-2.5 py-1 text-[9px] font-semibold uppercase tracking-luxe text-chocolate backdrop-blur-sm">
               {dict.product.new}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale } from "@/lib/i18n/config";
 import { GenderSection } from "@/components/storefront/gender-section";
 
 export async function generateMetadata({
@@ -9,7 +9,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const dict = await getDictionary(isLocale(locale) ? locale : "ru");
+  const dict = await getDictionary(isLocale(locale) ? locale : defaultLocale);
   return {
     title: dict.catalog.menTitle,
     description: dict.catalog.menSubtitle,

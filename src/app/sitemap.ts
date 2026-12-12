@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let products: Awaited<ReturnType<ReturnType<typeof getStore>["listProducts"]>>["products"] = [];
   try {
     // A missing/not-yet-migrated database must not break the whole build.
-    products = (await getStore().listProducts({ perPage: 48 })).products;
+    products = (await getStore().listProducts({ perPage: 48 })).products.filter((product) => !product.is_demo);
   } catch {
     // Static URLs are still valid; product URLs appear once the DB is reachable.
   }

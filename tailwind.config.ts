@@ -5,58 +5,65 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // CLOTHES — Pistachio & Bronze luxury
-        cream: "#F5F0E6",
+        deepEmerald: "#102C21",
+        heritageGreen: "#1E4937",
+        antiqueGold: "#C3A269",
+        ivoryBrand: "#F7F3EA",
+        warmSand: "#E9E0CE",
+        inkBrand: "#242820",
+        burgundyBrand: "#782F40",
+        // Legacy utility names remain mapped so existing storefront and admin
+        // surfaces keep their behavior while sharing the new brand palette.
+        cream: "#F7F3EA",
         pistachio: {
-          DEFAULT: "#BBC7A3",
-          soft: "#DDE3D0",
-          deep: "#A7B68C",
+          DEFAULT: "#E9E0CE",
+          soft: "#F1EBDD",
+          deep: "#1E4937",
         },
         chocolate: {
-          DEFAULT: "#76513C",
-          soft: "#8E6A52",
-          deep: "#5C3D2D",
+          DEFAULT: "#102C21",
+          soft: "#1E4937",
+          deep: "#242820",
         },
         bronze: {
-          DEFAULT: "#A8794F",
-          soft: "#C8A66A",
-          dim: "#76513C",
+          DEFAULT: "#1E4937",
+          soft: "#C3A269",
+          dim: "#102C21",
         },
         champagne: {
-          DEFAULT: "#C8A66A",
-          soft: "#A8794F",
-          dim: "#76513C",
+          DEFAULT: "#C3A269",
+          soft: "#E9E0CE",
+          dim: "#1E4937",
         },
         espresso: {
-          DEFAULT: "#342820",
-          soft: "#4A3A2E",
-          deep: "#241B15",
+          DEFAULT: "#242820",
+          soft: "#1E4937",
+          deep: "#102C21",
         },
-        paper: "#F5F0E6",
+        paper: "#F7F3EA",
 
-        // Legacy aliases kept so every existing surface migrates together.
-        cashmere: "#BBC7A3",
+        cashmere: "#E9E0CE",
         burgundy: {
-          DEFAULT: "#76513C",
-          deep: "#342820",
+          DEFAULT: "#782F40",
+          deep: "#242820",
         },
         ink: {
-          DEFAULT: "#F5F0E6",
-          900: "#342820",
-          800: "#76513C",
-          700: "#5C3D2D",
+          DEFAULT: "#F7F3EA",
+          900: "#242820",
+          800: "#102C21",
+          700: "#1E4937",
         },
         surface: {
-          DEFAULT: "#F5F0E6",
-          raised: "#BBC7A3",
+          DEFAULT: "#F7F3EA",
+          raised: "#E9E0CE",
         },
-        // Legacy text-ivory means "dark ink on light surfaces".
-        ivory: "#342820",
+        // Legacy text-ivory is used for dark text on light surfaces.
+        ivory: "#102C21",
         muted: {
-          DEFAULT: "#76513C",
-          dark: "#A8794F",
+          DEFAULT: "#1E4937",
+          dark: "#1E4937",
         },
-        line: "#DDE3D0",
+        line: "#E9E0CE",
       },
       fontFamily: {
         display: ["var(--font-display)", "Georgia", "serif"],
@@ -111,8 +118,8 @@ const config: Config = {
         "image-in": "image-in 1.5s cubic-bezier(0.22,1,0.36,1) both",
       },
       boxShadow: {
-        luxe: "0 24px 70px -48px rgba(52, 40, 32, 0.42)",
-        soft: "0 18px 46px -36px rgba(52, 40, 32, 0.38)",
+        luxe: "0 24px 70px -48px rgba(16, 44, 33, 0.34)",
+        soft: "0 18px 46px -36px rgba(16, 44, 33, 0.28)",
       },
     },
   },

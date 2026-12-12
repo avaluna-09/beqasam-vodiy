@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/admin/auth";
 import { AdminChatsView } from "@/components/chat/admin-chats-view";
+import { brandConfig } from "@/lib/brand/config";
 
 export const metadata: Metadata = {
-  title: "Чаты — CLOTHES",
+  title: `Чаты — ${brandConfig.name}`,
   robots: { index: false, follow: false },
 };
 

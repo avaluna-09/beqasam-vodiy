@@ -1,47 +1,41 @@
 import type { Metadata } from "next";
-import { Instagram, MapPin, Phone, Send, Clock } from "lucide-react";
-import { getStore } from "@/lib/db";
+import { Instagram, MapPin, Phone, Clock } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { InfoLayout } from "@/components/storefront/info-layout";
+import { brandConfig, getBrandContent } from "@/lib/brand/config";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const dict = await getDictionary(isLocale(locale) ? locale : "ru");
+  const dict = await getDictionary(isLocale(locale) ? locale : defaultLocale);
   return { title: dict.info.contactTitle, alternates: { canonical: `/${locale}/contact` } };
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const dict = await getDictionary(l);
-  const settings = await getStore().getSettings();
+  const copy = getBrandContent(l);
 
   const rows = [
     {
       icon: Phone,
       label: dict.info.contactPhone,
-      value: settings.contact_phone,
-      href: settings.contact_phone ? `tel:${settings.contact_phone.replace(/[^\d+]/g, "")}` : undefined,
-    },
-    {
-      icon: Send,
-      label: dict.info.contactTelegram,
-      value: settings.telegram_url ? settings.telegram_url.replace(/^https?:\/\//, "") : "",
-      href: settings.telegram_url || undefined,
+      value: brandConfig.contacts.phone,
+      href: brandConfig.contacts.phone ? `tel:${brandConfig.contacts.phone.replace(/[^\d+]/g, "")}` : undefined,
     },
     {
       icon: Instagram,
       label: dict.info.contactInstagram,
-      value: settings.instagram_url ? settings.instagram_url.replace(/^https?:\/\//, "") : "",
-      href: settings.instagram_url || undefined,
+      value: brandConfig.social.instagram.replace(/^https?:\/\//, ""),
+      href: brandConfig.social.instagram,
     },
-    { icon: MapPin, label: dict.info.contactAddress, value: settings.business_address },
-    { icon: Clock, label: dict.info.contactHours, value: settings.working_hours },
+    { icon: MapPin, label: dict.info.contactAddress, value: brandConfig.contacts.address },
+    { icon: Clock, label: dict.info.contactHours, value: brandConfig.contacts.workingHours },
   ];
 
   return (
-    <InfoLayout eyebrow="CLOTHES" title={dict.info.contactTitle} lead={dict.info.contactLead}>
+    <InfoLayout eyebrow={copy.contactEyebrow} title={copy.contactTitle} lead={copy.contactDescription}>
       <ul className="divide-y divide-line border-y border-line">
         {rows.map((row) => (
           <li key={row.label} className="flex items-start gap-4 py-5 first:pt-0 last:pb-0">

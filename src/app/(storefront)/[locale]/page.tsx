@@ -1,297 +1,189 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
-import { getStore } from "@/lib/db";
-import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
-import { ProductCard } from "@/components/products/product-card";
-import { Reveal } from "@/components/ui/reveal";
+import { ArrowRight, ArrowUpRight, Instagram, Play } from "lucide-react";
+import { defaultLocale, isLocale } from "@/lib/i18n/config";
+import { brandConfig, getBrandContent } from "@/lib/brand/config";
 
 export default async function HomePage({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
-  const dict = await getDictionary(l);
-  const store = getStore();
-
-  const { products } = await store.listProducts({ sort: "newest", perPage: 8 });
+  const { locale: rawLocale } = await params;
+  const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const copy = getBrandContent(locale);
 
   return (
     <>
-      {/* ================= HERO ================= */}
-      <section className="relative overflow-hidden bg-pistachio">
-        <div className="pointer-events-none absolute inset-y-0 left-[7%] hidden w-px bg-bronze/25 lg:block" aria-hidden />
-        <div className="pointer-events-none absolute inset-y-0 right-[7%] hidden w-px bg-bronze/25 lg:block" aria-hidden />
-
-        <div className="container-site relative grid min-h-[92svh] grid-cols-12 items-center gap-y-12 pb-16 pt-28 md:pb-20 lg:gap-x-12 lg:pt-32">
-          <div className="relative z-10 col-span-12 lg:col-span-6">
-            <Reveal>
-              <p className="section-kicker">{dict.hero.eyebrow}</p>
-            </Reveal>
-
-            <Reveal delay={80}>
-              <h1 className="editorial-title mt-7 text-[19vw] uppercase text-chocolate sm:text-[15vw] lg:text-[170px]">
-                {dict.hero.title}
-              </h1>
-            </Reveal>
-
-            <Reveal delay={160}>
-              <div className="mt-7 max-w-xl border-t border-chocolate/25 pt-6">
-                <p className="text-[11px] font-semibold uppercase tracking-editorial text-chocolate md:text-[13px]">
-                  {dict.hero.tagline}
-                </p>
-                <p className="mt-3 text-[14px] leading-relaxed text-espresso/70">
-                  {dict.hero.subtitle}
-                </p>
-              </div>
-            </Reveal>
-
-            <Reveal delay={240}>
-              <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
-                <Link
-                  href={`/${l}/catalog`}
-                  className="group inline-flex items-center gap-3 border-b border-chocolate pb-2 text-[11px] font-semibold uppercase tracking-luxe text-chocolate transition-all duration-500 ease-silk hover:border-bronze hover:text-bronze"
-                >
-                  {dict.hero.cta}
-                  <ArrowRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-1" aria-hidden strokeWidth={1.4} />
-                </Link>
-                <Link href={`/${l}/women`} className="line-link">
-                  {dict.hero.ctaWomen}
-                </Link>
-                <Link href={`/${l}/men`} className="line-link">
-                  {dict.hero.ctaMen}
-                </Link>
-              </div>
-            </Reveal>
-
-            <Reveal delay={320}>
-              <div className="mt-14 hidden items-center gap-5 lg:flex">
-                <span className="h-px w-14 bg-bronze" aria-hidden />
-                <p className="text-[10px] uppercase tracking-luxe text-chocolate/60">
-                  01 / 04 — The new season
-                </p>
-              </div>
-            </Reveal>
+      <section className="relative overflow-hidden bg-deepEmerald text-cream" aria-labelledby="brand-home-title">
+        <div className="pointer-events-none absolute inset-0 brand-woven-pattern opacity-30" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-6 top-6 h-px bg-champagne/50 sm:inset-x-10 lg:inset-x-16" aria-hidden="true" />
+        <div className="container-site relative grid min-h-[calc(100svh-7rem)] items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_0.82fr] lg:gap-16 lg:py-20">
+          <div className="max-w-3xl">
+            <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-luxe text-champagne sm:text-xs">
+              <span className="h-px w-8 bg-champagne" aria-hidden="true" />
+              {copy.heroEyebrow}
+            </p>
+            <h1 id="brand-home-title" className="mt-7 max-w-[11ch] font-display text-[clamp(3.5rem,11vw,8rem)] font-light leading-[0.83] tracking-[-0.045em] text-cream">
+              BEQASAM <span className="block text-champagne">VODIY</span>
+            </h1>
+            <p className="mt-8 font-display text-2xl leading-tight text-cream sm:text-3xl">
+              {brandConfig.slogan[locale]}
+            </p>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-cream/80 sm:text-base">
+              {copy.heroDescription}
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href={`/${locale}/catalog`} className="inline-flex min-h-12 items-center justify-center gap-3 bg-antiqueGold px-5 text-sm font-semibold text-inkBrand transition-colors hover:bg-warmSand focus-visible:outline-cream">
+                {copy.catalogCta}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <a href={brandConfig.social.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-3 border border-cream/50 px-5 text-sm font-medium text-cream transition-colors hover:border-champagne hover:text-champagne focus-visible:outline-cream">
+                <Instagram className="h-4 w-4" aria-hidden="true" />
+                {copy.instagramCta}
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
-          <div className="relative col-span-12 lg:col-span-6">
-            <div className="relative ml-auto aspect-[4/5] w-full max-w-[560px] overflow-hidden bg-cream">
+          <figure className="relative mx-auto w-full max-w-[520px] lg:mr-0">
+            <div className="relative aspect-[4/5] overflow-hidden border border-champagne/50 bg-heritageGreen shadow-luxe">
               <Image
-                src="/images/hero.jpg"
-                alt={l === "uz" ? "CLOTHES yangi mavsum kampaniyasi" : "Кампания новой коллекции CLOTHES"}
+                src={brandConfig.heroArtwork.src}
+                alt={copy.illustrationLabel}
                 fill
                 priority
-                sizes="(min-width: 1024px) 42vw, 100vw"
-                className="object-cover object-[center_25%] animate-image-in"
+                sizes="(min-width: 1024px) 38vw, (min-width: 640px) 70vw, 100vw"
+                className="object-cover"
               />
-              <span className="absolute left-5 top-5 bg-cream/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-luxe text-chocolate backdrop-blur-sm">
-                Editorial / 01
+              <span className="absolute left-3 top-3 border border-cream/50 bg-deepEmerald/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-wideish text-cream sm:left-5 sm:top-5">
+                {copy.placeholderLabel}
               </span>
             </div>
-
-            <div className="absolute -bottom-12 -left-14 hidden w-52 border border-champagne/70 bg-cream p-1.5 lg:block">
-              <div className="relative aspect-[4/3]">
-                <Image
-                  src="/images/p-m-knit.jpg"
-                  alt={l === "uz" ? "Erkaklar kolleksiyasi detali" : "Деталь мужской коллекции"}
-                  fill
-                  sizes="200px"
-                  className="object-cover"
-                />
-              </div>
-              <p className="px-2 py-2 text-[9px] uppercase tracking-luxe text-chocolate">
-                Women / Men
-              </p>
-            </div>
-
-            <div className="absolute -right-5 top-12 hidden h-24 w-24 border border-champagne/60 lg:block" aria-hidden />
-
-            <div className="pointer-events-none absolute -bottom-8 right-0 hidden items-center gap-2 text-[9px] uppercase tracking-editorial text-chocolate/45 lg:flex">
-              Scroll
-              <ArrowDown className="h-3 w-3" aria-hidden strokeWidth={1.2} />
-            </div>
-          </div>
+            <figcaption className="mt-3 text-right text-[10px] leading-relaxed text-heritageGreen">
+              {copy.illustrationLabel}
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* ================= HOUSE NOTE ================= */}
-      <section className="border-b border-line bg-cream">
-        <div className="container-site grid gap-6 py-9 md:grid-cols-[190px_1fr_auto] md:items-center md:py-11">
-          <p className="section-kicker">{l === "uz" ? "CLOTHES uyi" : "Дом CLOTHES"}</p>
-          <p className="font-display text-2xl font-light leading-snug text-chocolate md:text-3xl">
-            {l === "uz"
-              ? "Sokin chiziqlar, boy tuzilma va oʻzingizga mos garderob."
-              : "Спокойные линии, выразительная фактура и гардероб для вашего ритма."}
-          </p>
-          <p className="hidden text-[10px] uppercase tracking-luxe text-chocolate/90 md:block">
-            Pistachio / Bronze
-          </p>
+      <section className="container-site py-16 sm:py-20 lg:py-28" aria-labelledby="brand-collections-title">
+        <div className="max-w-2xl">
+          <p className="section-kicker">{copy.collectionsEyebrow}</p>
+          <h2 id="brand-collections-title" className="editorial-title mt-5 text-4xl sm:text-5xl lg:text-6xl">
+            {copy.collectionsTitle}
+          </h2>
         </div>
-      </section>
-
-      {/* ================= WOMEN / MEN ================= */}
-      <section className="container-site py-20 md:py-32" aria-label="Collections">
-        <div className="grid gap-12 md:grid-cols-12 md:gap-8">
-          <Reveal className="md:col-span-7">
-            <Link href={`/${l}/women`} className="group block">
-              <div className="img-frame aspect-[4/5] bg-pistachio/30 md:aspect-[5/6]">
-                <Image
-                  src="/images/collection-women.jpg"
-                  alt={l === "uz" ? "Ayollar kolleksiyasi" : "Женская коллекция"}
-                  fill
-                  sizes="(min-width: 768px) 58vw, 100vw"
-                  className="product-image"
-                />
-                <span className="absolute left-5 top-5 bg-pistachio px-3 py-2 text-[9px] font-semibold uppercase tracking-luxe text-chocolate">
-                  01 / Women
-                </span>
-              </div>
-              <div className="mt-6 flex items-end justify-between gap-6 border-t border-chocolate/15 pt-5">
-                <div>
-                  <p className="eyebrow">WOMEN COLLECTION</p>
-                  <h2 className="editorial-title mt-2 text-4xl text-chocolate md:text-6xl">
-                    {dict.home.womenCollection.split(" ")[0]}
-                  </h2>
-                  <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">
-                    {dict.home.womenSubtitle}
-                  </p>
+        <div className="mt-9 grid gap-5 md:grid-cols-2 md:gap-7">
+          {[
+            { href: `/${locale}/women`, title: copy.womenTitle, description: copy.womenDescription, index: "01" },
+            { href: `/${locale}/men`, title: copy.menTitle, description: copy.menDescription, index: "02" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="group block focus-visible:outline-deepEmerald">
+              <div className="brand-woven-pattern relative flex aspect-[5/3] min-h-56 flex-col justify-between overflow-hidden border border-heritageGreen/20 bg-warmSand p-5 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="text-xs font-semibold uppercase tracking-luxe text-heritageGreen">{item.index} / {copy.placeholderLabel}</span>
+                  <span className="flex h-10 w-10 items-center justify-center border border-antiqueGold text-deepEmerald transition-colors group-hover:bg-deepEmerald group-hover:text-cream">
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
                 </div>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-chocolate/25 text-chocolate transition-all duration-500 group-hover:border-chocolate group-hover:bg-chocolate group-hover:text-cream">
-                  <ArrowUpRight className="h-4 w-4" aria-hidden strokeWidth={1.4} />
-                </span>
+                <div>
+                  <h3 className="font-display text-3xl font-medium leading-tight text-deepEmerald sm:text-4xl">{item.title}</h3>
+                  <p className="mt-3 max-w-md text-sm leading-6 text-heritageGreen">{item.description}</p>
+                </div>
               </div>
             </Link>
-          </Reveal>
-
-          <Reveal delay={140} className="md:col-span-5 md:pt-28">
-            <Link href={`/${l}/men`} className="group block">
-              <div className="img-frame aspect-[4/5] bg-pistachio/30">
-                <Image
-                  src="/images/men-editorial.jpg"
-                  alt={l === "uz" ? "Erkaklar kolleksiyasi" : "Мужская коллекция"}
-                  fill
-                  sizes="(min-width: 768px) 42vw, 100vw"
-                  className="product-image"
-                />
-                <span className="absolute left-5 top-5 bg-pistachio px-3 py-2 text-[9px] font-semibold uppercase tracking-luxe text-chocolate">
-                  02 / Men
-                </span>
-              </div>
-              <div className="mt-6 flex items-end justify-between gap-6 border-t border-chocolate/15 pt-5">
-                <div>
-                  <p className="eyebrow">MEN COLLECTION</p>
-                  <h2 className="editorial-title mt-2 text-4xl text-chocolate md:text-5xl">
-                    {dict.home.menCollection.split(" ")[0]}
-                  </h2>
-                  <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">
-                    {dict.home.menSubtitle}
-                  </p>
-                </div>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-chocolate/25 text-chocolate transition-all duration-500 group-hover:border-chocolate group-hover:bg-chocolate group-hover:text-cream">
-                  <ArrowUpRight className="h-4 w-4" aria-hidden strokeWidth={1.4} />
-                </span>
-              </div>
-            </Link>
-          </Reveal>
+          ))}
         </div>
       </section>
 
-      {/* ================= NEW ARRIVALS ================= */}
-      <section className="border-t border-line bg-cream py-20 md:py-28">
+      <section className="border-y border-line bg-white/30 py-16 sm:py-20 lg:py-24" aria-labelledby="brand-popular-title">
         <div className="container-site">
-          <Reveal>
-            <div className="flex flex-col gap-6 border-b border-line pb-7 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="section-kicker">New arrivals</p>
-                <h2 className="editorial-title mt-4 text-5xl text-chocolate md:text-7xl">
-                  {dict.home.newArrivals}
-                </h2>
-              </div>
-              <Link href={`/${l}/catalog?sort=newest`} className="line-link self-start md:self-auto">
-                {dict.home.viewAll}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden strokeWidth={1.4} />
-              </Link>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="section-kicker">{copy.placeholderLabel}</p>
+              <h2 id="brand-popular-title" className="editorial-title mt-5 text-4xl sm:text-5xl">{copy.popularTitle}</h2>
             </div>
-          </Reveal>
-          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-6 lg:grid-cols-4">
-            {products.map((product, index) => (
-              <Reveal key={product.id} delay={(index % 4) * 70}>
-                <ProductCard product={product} locale={l} dict={dict} priority={index < 4} />
-              </Reveal>
+            <p className="max-w-md text-sm leading-6 text-heritageGreen">{copy.popularDescription}</p>
+          </div>
+          <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {["01", "02", "03", "04"].map((slot) => (
+              <div key={slot} className="flex aspect-[4/5] flex-col justify-between border border-line bg-ivoryBrand p-4 sm:p-6">
+                <span className="text-[10px] font-semibold uppercase tracking-luxe text-heritageGreen">{copy.placeholderLabel}</span>
+                <div>
+                  <span className="block font-display text-5xl font-light text-antiqueGold sm:text-6xl">{slot}</span>
+                  <p className="mt-2 text-xs leading-5 text-heritageGreen">{copy.popularDescription}</p>
+                </div>
+              </div>
             ))}
           </div>
+          <Link href={`/${locale}/catalog`} className="line-link mt-8 inline-flex min-h-11 items-center gap-2">
+            {copy.catalogCta}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
-      {/* ================= EDITORIAL ================= */}
-      <section className="grid lg:grid-cols-2">
-        <div className="relative min-h-[420px] overflow-hidden bg-pistachio lg:min-h-[760px]">
-          <Image
-            src="/images/p-w-coat.jpg"
-            alt={l === "uz" ? "Editorial obraz" : "Редакционный образ"}
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-[center_25%]"
-          />
-          <div className="absolute left-5 top-5 bg-cream/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-luxe text-chocolate">
-            Editorial / 02
+      <section className="container-site grid gap-8 py-16 sm:py-20 lg:grid-cols-[0.75fr_1.25fr] lg:items-center lg:gap-16 lg:py-28" aria-labelledby="brand-new-title">
+        <div>
+          <p className="section-kicker">{copy.placeholderLabel}</p>
+          <h2 id="brand-new-title" className="editorial-title mt-5 text-4xl sm:text-5xl">{copy.newTitle}</h2>
+        </div>
+        <div className="border-l-2 border-antiqueGold bg-warmSand/70 px-5 py-6 sm:px-8 sm:py-8">
+          <p className="max-w-2xl text-base leading-7 text-deepEmerald sm:text-lg">{copy.newDescription}</p>
+          <Link href={`/${locale}/catalog?sort=newest`} className="line-link mt-6 inline-flex min-h-11 items-center gap-2">
+            {copy.catalogCta}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="bg-deepEmerald text-cream" aria-labelledby="brand-heritage-title">
+        <div className="container-site grid gap-8 py-16 sm:py-20 lg:grid-cols-[0.7fr_1.3fr] lg:items-end lg:gap-16 lg:py-28">
+          <p className="text-[10px] font-semibold uppercase tracking-luxe text-champagne">{copy.heritageEyebrow}</p>
+          <div>
+            <h2 id="brand-heritage-title" className="max-w-4xl font-display text-4xl font-light leading-tight text-cream sm:text-5xl lg:text-6xl">{copy.heritageTitle}</h2>
+            <p className="mt-6 max-w-2xl text-sm leading-7 text-cream/80 sm:text-base">{copy.heritageDescription}</p>
           </div>
         </div>
-        <div className="flex flex-col justify-center bg-pistachio px-6 py-16 sm:px-12 lg:px-16 lg:py-24">
-          <Reveal>
-            <p className="eyebrow">{dict.home.editorialEyebrow}</p>
-            <h2 className="editorial-title mt-8 max-w-[10ch] text-[clamp(2.5rem,12vw,3.75rem)] text-chocolate sm:text-7xl lg:text-[86px]">
-              {dict.home.editorialTitle}
-            </h2>
-            <div className="mt-9 max-w-md border-t border-chocolate/25 pt-7">
-              <p className="text-[14px] leading-relaxed text-chocolate/80">
-                {dict.home.editorialSubtitle}
-              </p>
-              <Link
-                href={`/${l}/women?category=outerwear`}
-                className="group mt-9 inline-flex items-center gap-3 border-b border-chocolate/60 pb-2 text-[11px] font-semibold uppercase tracking-luxe text-chocolate transition-all duration-500 hover:border-bronze hover:text-bronze"
-              >
-                {dict.home.editorialCta}
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden strokeWidth={1.4} />
-              </Link>
+      </section>
+
+      <section className="container-site py-16 sm:py-20 lg:py-28" aria-labelledby="brand-video-title">
+        <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
+          <div>
+            <p className="section-kicker">{copy.placeholderLabel}</p>
+            <h2 id="brand-video-title" className="editorial-title mt-5 text-4xl sm:text-5xl">{copy.videoTitle}</h2>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-heritageGreen">{copy.videoDescription}</p>
+          </div>
+          <div className="brand-woven-pattern flex aspect-video min-h-48 items-center justify-center border border-heritageGreen/20 bg-warmSand" role="img" aria-label={copy.videoPlaceholder}>
+            <div className="flex flex-col items-center gap-4 text-center text-heritageGreen">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-antiqueGold bg-ivoryBrand text-deepEmerald">
+                <Play className="ml-1 h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-luxe">{copy.videoPlaceholder}</span>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* ================= BRAND STORY ================= */}
-      <section className="bg-cream">
-        <div className="container-site py-20 md:py-32">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-            <Reveal className="lg:col-span-5">
-              <div className="img-frame aspect-[4/3] bg-pistachio/30">
-                <Image
-                  src="/images/story.jpg"
-                  alt={l === "uz" ? "CLOTHES butik koʻrinishi" : "Интерьер CLOTHES"}
-                  fill
-                  sizes="(min-width: 1024px) 42vw, 100vw"
-                  className="product-image"
-                />
-              </div>
-            </Reveal>
-            <Reveal delay={120} className="lg:col-span-6 lg:col-start-7">
-              <p className="section-kicker">{dict.home.storyEyebrow}</p>
-              <h2 className="editorial-title mt-6 max-w-lg text-5xl text-chocolate md:text-6xl">
-                {dict.home.storyTitle}
-              </h2>
-              <p className="mt-7 max-w-lg text-[14px] leading-relaxed text-muted">
-                {dict.home.storyText}
-              </p>
-              <Link href={`/${l}/about`} className="line-link mt-9">
-                {dict.home.storyCta}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden strokeWidth={1.4} />
-              </Link>
-            </Reveal>
+      <section className="border-t border-line bg-warmSand/60 py-16 sm:py-20" aria-labelledby="brand-about-title">
+        <div className="container-site grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="max-w-3xl">
+            <p className="section-kicker">{copy.aboutEyebrow}</p>
+            <h2 id="brand-about-title" className="editorial-title mt-5 text-4xl sm:text-5xl">{copy.aboutTitle}</h2>
+            <p className="mt-5 text-sm leading-7 text-heritageGreen sm:text-base">{copy.aboutDescription}</p>
           </div>
+          <Link href={`/${locale}/about`} className="line-link inline-flex min-h-11 items-center gap-2">{copy.aboutCta}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
+      </section>
+
+      <section className="container-site grid gap-6 py-16 sm:grid-cols-[1fr_auto] sm:items-center sm:py-20" aria-labelledby="brand-contact-title">
+        <div>
+          <p className="section-kicker">{copy.contactEyebrow}</p>
+          <h2 id="brand-contact-title" className="editorial-title mt-4 text-3xl sm:text-4xl">{copy.contactTitle}</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-heritageGreen">{copy.contactDescription}</p>
+        </div>
+        <a href={brandConfig.social.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-3 border border-deepEmerald px-5 text-sm font-semibold text-deepEmerald transition-colors hover:bg-deepEmerald hover:text-cream focus-visible:outline-deepEmerald">
+          <Instagram className="h-4 w-4" aria-hidden="true" />{copy.instagramLabel}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </a>
       </section>
     </>
   );

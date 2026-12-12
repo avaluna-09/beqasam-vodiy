@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { CheckCircle2 } from "lucide-react";
 import { getStore } from "@/lib/db";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { formatPrice } from "@/lib/utils";
 import { regionName } from "@/lib/regions";
 
@@ -18,7 +18,7 @@ export default async function OrderSuccessPage({
   searchParams: Promise<{ number?: string }>;
 }) {
   const { locale } = await params;
-  const l: Locale = isLocale(locale) ? locale : "ru";
+  const l: Locale = isLocale(locale) ? locale : defaultLocale;
   const dict = await getDictionary(l);
   const { number } = await searchParams;
 

@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
+import { brandConfig } from "@/lib/brand/config";
 
 export function Modal({
   open,
@@ -39,7 +40,7 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
           <div className="min-w-0">
-            <p className="eyebrow">CLOTHES</p>
+            <p className="eyebrow">{brandConfig.name}</p>
             <h2 id={labelledBy} className="mt-2 font-display text-2xl font-light leading-tight text-chocolate">
               {title}
             </h2>
