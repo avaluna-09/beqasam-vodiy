@@ -13,6 +13,7 @@ import { quickVariantChoice, remainingStock, variantChoices } from "@/lib/cart/s
 import { useCart } from "@/components/cart/cart-context";
 import { useCustomerLists } from "@/components/customer/customer-lists-context";
 import { Modal } from "@/components/ui/modal";
+import { TiltCard } from "@/components/ui/tilt-card";
 import { Price } from "./price";
 
 const NEW_WINDOW_DAYS = 14;
@@ -218,98 +219,100 @@ export function ProductCard({
 
   return (
     <article className="group relative">
-      <div className="img-frame aspect-[3/4] bg-pistachio/30">
-        <Link href={href} aria-label={name} className="absolute inset-0 z-0 block">
-          {image ? (
-            <Image
-              src={image.url}
-              alt={locale === "uz" ? image.alt_uz : image.alt_ru}
-              fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-              priority={priority}
-              className="product-image"
-            />
-          ) : (
-            <div className="skeleton h-full w-full" />
-          )}
-        </Link>
-
-        <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
-          {isNew && (
-            <span className="bg-pistachio px-2.5 py-1 text-[9px] font-semibold uppercase tracking-luxe text-chocolate backdrop-blur-sm">
-              {dict.product.new}
-            </span>
-          )}
-          {hasSale && (
-            <span className="bg-chocolate px-2.5 py-1 text-[9px] font-semibold uppercase tracking-luxe text-cream">
-              {dict.product.sale}
-            </span>
-          )}
-        </div>
-
-        <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={() => void toggleFavorite(product)}
-            className={cn("product-action", favorite && "bg-chocolate text-cream hover:bg-chocolate")}
-            aria-label={`${dict.favorites.title}: ${name}`}
-            aria-pressed={favorite}
-          >
-            <Heart className="h-4 w-4" aria-hidden strokeWidth={1.4} fill={favorite ? "currentColor" : "none"} />
-          </button>
-          <button
-            type="button"
-            onClick={openQuickView}
-            className="product-action"
-            aria-label={`${dict.home.quickView}: ${name}`}
-          >
-            <Eye className="h-4 w-4" aria-hidden strokeWidth={1.4} />
-          </button>
-        </div>
-
-        {outOfStock && (
-          <div className="absolute inset-0 z-[5] flex items-center justify-center bg-cream/65 backdrop-blur-[1px]">
-            <span className="border border-chocolate/20 bg-cream/90 px-4 py-2 text-[10px] uppercase tracking-luxe text-chocolate">
-              {dict.product.outOfStock}
-            </span>
-          </div>
-        )}
-
-        {!outOfStock && (
-          <div
-            className={cn(
-              "absolute inset-x-0 bottom-0 z-10 border-t border-line bg-cream/95 backdrop-blur-sm transition-all duration-500 ease-silk",
-              "translate-y-0 md:translate-y-full md:group-hover:translate-y-0 md:group-focus-within:translate-y-0",
-              (picking || quickView) && "md:translate-y-0"
-            )}
-          >
-            {picking ? (
-              <div className="p-3">
-                <p className="mb-2 text-center text-[9px] uppercase tracking-luxe text-muted">{dict.product.selectSize}</p>
-                {sizeButtons}
-              </div>
+      <TiltCard maxTilt={6} scale={1.015} className="rounded-none">
+        <div className="img-frame aspect-[3/4] bg-pistachio/30">
+          <Link href={href} aria-label={name} className="absolute inset-0 z-0 block">
+            {image ? (
+              <Image
+                src={image.url}
+                alt={locale === "uz" ? image.alt_uz : image.alt_ru}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+                priority={priority}
+                className="product-image"
+              />
             ) : (
-              <button
-                type="button"
-                onClick={openPicker}
-                className="flex h-11 w-full items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-luxe text-chocolate transition-colors hover:text-bronze"
-              >
-                {added ? (
-                  <>
-                    <Check className="h-4 w-4 text-bronze" aria-hidden strokeWidth={1.4} />
-                    <span className="text-chocolate">{dict.product.addedToCart}</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" aria-hidden strokeWidth={1.4} />
-                    {dict.product.addToCart}
-                  </>
-                )}
-              </button>
+              <div className="skeleton h-full w-full" />
+            )}
+          </Link>
+
+          <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
+            {isNew && (
+              <span className="bg-pistachio px-2.5 py-1 text-[9px] font-semibold uppercase tracking-luxe text-chocolate backdrop-blur-sm">
+                {dict.product.new}
+              </span>
+            )}
+            {hasSale && (
+              <span className="bg-chocolate px-2.5 py-1 text-[9px] font-semibold uppercase tracking-luxe text-cream">
+                {dict.product.sale}
+              </span>
             )}
           </div>
-        )}
-      </div>
+
+          <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => void toggleFavorite(product)}
+              className={cn("product-action", favorite && "bg-chocolate text-cream hover:bg-chocolate")}
+              aria-label={`${dict.favorites.title}: ${name}`}
+              aria-pressed={favorite}
+            >
+              <Heart className="h-4 w-4" aria-hidden strokeWidth={1.4} fill={favorite ? "currentColor" : "none"} />
+            </button>
+            <button
+              type="button"
+              onClick={openQuickView}
+              className="product-action"
+              aria-label={`${dict.home.quickView}: ${name}`}
+            >
+              <Eye className="h-4 w-4" aria-hidden strokeWidth={1.4} />
+            </button>
+          </div>
+
+          {outOfStock && (
+            <div className="absolute inset-0 z-[5] flex items-center justify-center bg-cream/65 backdrop-blur-[1px]">
+              <span className="border border-chocolate/20 bg-cream/90 px-4 py-2 text-[10px] uppercase tracking-luxe text-chocolate">
+                {dict.product.outOfStock}
+              </span>
+            </div>
+          )}
+
+          {!outOfStock && (
+            <div
+              className={cn(
+                "absolute inset-x-0 bottom-0 z-10 border-t border-line bg-cream/95 backdrop-blur-sm transition-all duration-500 ease-silk",
+                "translate-y-0 md:translate-y-full md:group-hover:translate-y-0 md:group-focus-within:translate-y-0",
+                (picking || quickView) && "md:translate-y-0"
+              )}
+            >
+              {picking ? (
+                <div className="p-3">
+                  <p className="mb-2 text-center text-[9px] uppercase tracking-luxe text-muted">{dict.product.selectSize}</p>
+                  {sizeButtons}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openPicker}
+                  className="flex h-11 w-full items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-luxe text-chocolate transition-colors hover:text-bronze"
+                >
+                  {added ? (
+                    <>
+                      <Check className="h-4 w-4 text-bronze" aria-hidden strokeWidth={1.4} />
+                      <span className="text-chocolate">{dict.product.addedToCart}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" aria-hidden strokeWidth={1.4} />
+                      {dict.product.addToCart}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </TiltCard>
 
       <div className="mt-4 space-y-1">
         {product.category && (
