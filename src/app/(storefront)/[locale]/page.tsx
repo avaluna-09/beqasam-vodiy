@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { ProductCard } from "@/components/products/product-card";
 import { Reveal } from "@/components/ui/reveal";
+import { Hero3DAccents } from "@/components/ui/hero-3d-accents";
 
 export default async function HomePage({
   params,
@@ -23,10 +24,11 @@ export default async function HomePage({
     <>
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden bg-pistachio">
+        <Hero3DAccents />
         <div className="pointer-events-none absolute inset-y-0 left-[7%] hidden w-px bg-bronze/25 lg:block" aria-hidden />
         <div className="pointer-events-none absolute inset-y-0 right-[7%] hidden w-px bg-bronze/25 lg:block" aria-hidden />
 
-        <div className="container-site relative grid min-h-[92svh] grid-cols-12 items-center gap-y-12 pb-16 pt-28 md:pb-20 lg:gap-x-12 lg:pt-32">
+        <div className="container-site relative z-10 grid min-h-[92svh] grid-cols-12 items-center gap-y-12 pb-16 pt-28 md:pb-20 lg:gap-x-12 lg:pt-32">
           <div className="relative z-10 col-span-12 lg:col-span-6">
             <Reveal>
               <p className="section-kicker">{dict.hero.eyebrow}</p>
